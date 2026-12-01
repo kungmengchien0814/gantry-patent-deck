@@ -48,15 +48,17 @@ html,body{height:100%;background:#0e151c;overflow:hidden;font-family:"Noto Sans 
 #kick{font-size:15px;letter-spacing:.12em;color:var(--deep);font-weight:500;white-space:nowrap;font-family:var(--mono)}
 #ttl{margin-top:6px;font-size:36px;font-weight:900;line-height:1.2;white-space:nowrap}
 #pgb{position:absolute;right:18px;top:14px;font-family:var(--mono);font-size:13px;color:#7d8790;border:1px solid #d6d0c4;border-radius:4px;padding:2px 8px;background:#fff}
-#content{left:40px;top:152px;width:860px;height:600px;padding:26px 34px}
-#model{left:920px;top:24px;width:640px;height:544px;background:radial-gradient(ellipse at 50% 42%,#ffffff 0%,#f3f1ec 82%)}
+#content{left:40px;top:152px;width:860px;height:668px;padding:26px 34px}
+#model{left:920px;top:24px;width:640px;height:600px;background:radial-gradient(ellipse at 50% 42%,#ffffff 0%,#f3f1ec 82%)}
 #mview{position:absolute;inset:0}
 #gl{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 #lbl{position:absolute;inset:0;pointer-events:none}
 #lbl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #mtag{position:absolute;left:16px;bottom:10px;font-size:15px;color:#7d8790;pointer-events:none;letter-spacing:.04em;z-index:3}
 #mtag b{color:var(--accent);font-weight:700}
-#param{left:920px;top:584px;width:640px;height:168px;padding:14px 20px}
+#param{left:920px;top:640px;width:640px;height:180px;padding:14px 20px}
+/* 字幕列（按 C）打開時，各框縮回原高度 */
+#stage.caps #content{height:600px}#stage.caps #model{height:532px}#stage.caps #param{top:572px}
 #say{position:absolute;left:40px;right:40px;top:768px;height:56px;display:flex;align-items:center;gap:14px;z-index:6;pointer-events:none}
 #say .no{font-family:var(--mono);font-size:14px;color:#fff;background:var(--accent);border-radius:20px;padding:5px 12px;white-space:nowrap}
 #say .tx{flex:1;font-size:21px;line-height:1.4;color:#1d2a35;background:rgba(255,255,255,.94);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:9px 16px;box-shadow:0 4px 14px rgba(22,34,46,.06);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s}
@@ -85,14 +87,14 @@ html,body{height:100%;background:#0e151c;overflow:hidden;font-family:"Noto Sans 
 [data-s]{opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s,background .35s,border-color .35s,filter .35s}
 [data-s].vis{opacity:1;transform:none}
 .pt{border-left:4px solid var(--blue2);padding:4px 0 4px 16px;transition:border-color .35s,background .35s}
-.pt b{display:block;font-size:26px;font-weight:700;color:var(--blue);line-height:1.35}
-.pt span{display:block;font-size:21px;color:#3b4853;line-height:1.55}
+.pt b{display:block;font-size:28px;font-weight:700;color:var(--blue);line-height:1.35}
+.pt span{display:block;font-size:23px;color:#3b4853;line-height:1.55}
 .pt.on{border-left-color:var(--accent);background:linear-gradient(90deg,var(--acc2),rgba(253,233,218,0))}
 .pt.on b{color:var(--deep)}
-.lead{font-size:26px;font-weight:700;line-height:1.45}
+.lead{font-size:28px;font-weight:700;line-height:1.45}
 .lead em{font-style:normal;color:var(--accent)}
-.note{font-size:16.5px;color:var(--muted);line-height:1.55}
-.warn{font-size:19px;color:#7a3a10;background:#fff4ea;border:1px solid #f0c7a3;border-radius:8px;padding:10px 14px;line-height:1.5}
+.note{font-size:17px;color:var(--muted);line-height:1.55}
+.warn{font-size:21px;color:#7a3a10;background:#fff4ea;border:1px solid #f0c7a3;border-radius:8px;padding:10px 14px;line-height:1.5}
 .warn b{color:var(--deep)}
 .mono{font-family:var(--mono)}
 .row{display:flex;gap:22px;align-items:stretch}
@@ -101,7 +103,7 @@ html,body{height:100%;background:#0e151c;overflow:hidden;font-family:"Noto Sans 
 .fig{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
 .fig .im{flex:1;min-height:0;background:#fff;border:1px solid #ddd7cb;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
 .fig img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.fig .cap{font-size:16px;color:var(--muted);line-height:1.4}
+.fig .cap{font-size:18px;color:var(--muted);line-height:1.4}
 .fig .cap b{color:var(--ink)}
 .pm{font-style:normal;font-family:var(--mono);font-weight:700;font-size:1.02em;color:var(--deep);background:var(--acc2);border-radius:5px;padding:0 6px;margin:0 1px;white-space:nowrap}
 .chip{display:inline-block;font-size:15px;border:1px solid #c9c2b5;border-radius:20px;padding:0 10px;margin-right:6px;background:#fff;color:#3b4853;vertical-align:middle;line-height:1.6;white-space:nowrap}
@@ -111,37 +113,37 @@ html,body{height:100%;background:#0e151c;overflow:hidden;font-family:"Noto Sans 
 /* 卡片 */
 .cards{display:grid;gap:16px}
 .card{background:#fcfbf8;border:1.5px solid #e1dbcf;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;transition:border-color .35s,box-shadow .35s,background .35s,opacity .35s}
-.card .n{font-family:var(--mono);font-size:14.5px;color:var(--accent);font-weight:700;letter-spacing:.06em}
-.card b{font-size:24px;color:var(--ink);line-height:1.3}
-.card span{font-size:19px;color:#46535e;line-height:1.55}
+.card .n{font-family:var(--mono);font-size:17px;color:var(--accent);font-weight:700;letter-spacing:.06em}
+.card b{font-size:26px;color:var(--ink);line-height:1.3}
+.card span{font-size:21px;color:#46535e;line-height:1.55}
 .card.on{border-color:var(--accent);box-shadow:0 0 0 4px rgba(232,114,44,.15);background:#fffaf5}
 .card.dk{background:var(--navy);border-color:var(--navy)}
 .card.dk b{color:#fff}.card.dk span{color:#c9d2da}.card.dk .n{color:#f6a26b}
 .card.dk.on{box-shadow:0 0 0 4px rgba(232,114,44,.3)}
-.card .lim{margin-top:auto;border-top:1px solid #e6e0d4;padding-top:10px;font-size:17.5px;color:#3d6a96;line-height:1.5;transition:color .35s}
+.card .lim{margin-top:auto;border-top:1px solid #e6e0d4;padding-top:10px;font-size:19.5px;color:#3d6a96;line-height:1.5;transition:color .35s}
 .card .lim.on{color:var(--deep);font-weight:700}
 .card .ic{width:46px;height:46px;margin-bottom:4px}
 .gapc{background:#fff3ea;border:1.5px solid #f1c4a4;border-radius:12px;padding:16px 22px;display:flex;flex-direction:column;gap:6px}
-.gapc b{font-size:24px;color:var(--ink)}
-.gapc span{font-size:20px;color:#4a3a30}
+.gapc b{font-size:26px;color:var(--ink)}
+.gapc span{font-size:22px;color:#4a3a30}
 
 /* 表格 */
-.tb{width:100%;border-collapse:collapse;font-size:20px;background:#fff;border-radius:10px;overflow:hidden}
+.tb{width:100%;border-collapse:collapse;font-size:22px;background:#fff;border-radius:10px;overflow:hidden}
 .tb th,.tb td{padding:9px 14px;border-bottom:1px solid #e3ded4;text-align:left;transition:background .35s,color .35s,opacity .35s;line-height:1.45;vertical-align:middle}
-.tb th{font-size:16px;color:#fff;font-weight:700;background:var(--navy);line-height:1.35}
+.tb th{font-size:18px;color:#fff;font-weight:700;background:var(--navy);line-height:1.35}
 .tb td.n,.tb .mono{font-family:var(--mono)}
 .tb.tight td{padding:6px 14px}.tb.tight th{padding:8px 14px}
-.cards.mk .card{padding:18px 20px;gap:8px}.cards.mk .card b{font-size:26px}.cards.mk .card span{font-size:20.5px}.cards.mk .card .lim{font-size:19px}
+.cards.mk .card{padding:18px 20px;gap:8px}.cards.mk .card b{font-size:28px}.cards.mk .card span{font-size:23px}.cards.mk .card .lim{font-size:21px}
 .tb tr.on td{background:#ffe9d6}
 .tb tr.on td:first-child{box-shadow:inset 4px 0 0 var(--accent)}
 .tb td.on{background:#fff1e4;color:#9a4a0c;font-weight:700}
 .tb th.me{background:var(--deep)}
 .tb td.me{background:#fff4ec}
 .tb.mx td{text-align:center;padding:9px 8px}
-.tb.mx td:first-child{text-align:left;font-weight:700;font-size:21px;padding-left:16px}
+.tb.mx td:first-child{text-align:left;font-weight:700;font-size:22px;padding-left:16px}
 .tb.mx th{text-align:center}.tb.mx th:first-child{text-align:left;padding-left:16px}
 .sy{display:block;font-size:29px;line-height:1.05;font-weight:700}
-.sy small{display:block;font-size:15.5px;font-weight:400;color:var(--muted);margin-top:3px;line-height:1.25}
+.sy small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:3px;line-height:1.25}
 .sy.o{color:var(--ink)}.sy.t{color:#b07a1a}.sy.x{color:#a0a8b0}.sy.d{color:#b9bfc5}
 td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 
@@ -150,13 +152,13 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 .cv h1{font-size:62px;font-weight:900;line-height:1.2;margin-top:22px}
 .cv h1 em{font-style:normal;color:var(--accent)}
 .cv .s{font-size:26px;color:#46535e;margin-top:22px;line-height:1.6}
-.cv .a{font-size:20px;color:#3b4853;margin-top:26px;line-height:1.7}
+.cv .a{font-size:22px;color:#3b4853;margin-top:26px;line-height:1.7}
 .howto{margin-top:40px;display:flex;flex-wrap:wrap;gap:10px;max-width:620px}
 .howto span{font-size:15px;color:#46535e;border:1px solid var(--line);background:rgba(255,255,255,.85);border-radius:6px;padding:6px 11px}
 .howto b{color:var(--accent);margin-right:6px}
-.recap{margin-top:28px;display:flex;flex-direction:column;gap:12px}
-.recap div{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:baseline;font-size:21px;line-height:1.5;color:#33414c}
-.recap i{font-style:normal;font-size:16px;font-weight:700;color:#fff;background:var(--navy);border-radius:6px;padding:3px 0;text-align:center}
+.recap{margin-top:20px;display:flex;flex-direction:column;gap:12px}
+.recap div{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:baseline;font-size:23px;line-height:1.5;color:#33414c}
+.recap i{font-style:normal;font-size:17px;font-weight:700;color:#fff;background:var(--navy);border-radius:6px;padding:3px 0;text-align:center}
 
 /* ---------- 參數面板 ---------- */
 #param{display:flex;flex-direction:column;gap:8px}
@@ -164,22 +166,22 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 #ro:empty{display:none}
 #ro .r{flex:1;min-width:0;border-right:1px solid #e6e1d7;padding-right:8px}
 #ro .r:last-child{border-right:0}
-#ro .l{font-size:13px;color:var(--muted);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ro .v{font-family:var(--mono);font-size:22px;font-weight:500;color:#1d2a35;line-height:1.2;white-space:nowrap}
+#ro .l{font-size:14.5px;color:var(--muted);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ro .v{font-family:var(--mono);font-size:23px;font-weight:500;color:#1d2a35;line-height:1.2;white-space:nowrap}
 #ro .v small{font-size:13px;color:var(--muted);margin-left:3px;font-weight:400}
 #ro .r.hi .v{color:var(--accent);font-weight:700}
-#pc{font-size:17px;line-height:1.55;color:#33414c;flex:1;min-height:0}
+#pc{font-size:19px;line-height:1.55;color:#33414c;flex:1;min-height:0}
 #pc b{color:var(--blue)}
 #pc .ci{font-size:inherit;line-height:inherit;gap:6px;animation:none}
 #pc .lg{display:flex;flex-wrap:wrap;gap:4px 18px}
 #pc .lg span{display:flex;align-items:center;gap:8px}
 #pc .lg i{display:inline-block;width:24px;height:10px;border-radius:3px}
-.tgrad{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:15px;color:var(--muted)}
+.tgrad{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:17px;color:var(--muted)}
 .tgrad i{height:12px;border-radius:3px;background:linear-gradient(90deg,#2f7dc0,#c9c2bd,#e5702e)}
-.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 14px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
 .pgrid div{border-left:3px solid var(--accent);padding-left:9px}
-.pgrid small{display:block;font-size:13px;color:var(--muted)}
-.pgrid b{font-family:var(--mono);font-size:18px;color:var(--ink)!important;white-space:nowrap}
+.pgrid small{display:block;font-size:15px;color:var(--muted);line-height:1.3}
+.pgrid b{font-family:var(--mono);font-size:19px;color:var(--ink)!important;white-space:nowrap;line-height:1.25}
 #mbtn{position:absolute;right:12px;bottom:10px;z-index:3;display:flex;gap:6px}
 #mbtn button{font:inherit;font-size:14px;border:1px solid #c9c2b5;background:rgba(255,255,255,.94);color:#22303b;border-radius:6px;padding:5px 11px;cursor:pointer}
 #mbtn button:hover{border-color:var(--accent)}
@@ -187,8 +189,8 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 #ctrl{display:none}
 
 /* ---------- 標籤 ---------- */
-.tag{position:absolute;background:rgba(255,255,255,.96);border:1px solid #9aa6b0;border-radius:3px;padding:3px 8px;font-size:14.5px;line-height:1.35;color:#1d2a35;white-space:nowrap;transition:opacity .35s;box-shadow:0 2px 8px rgba(22,34,46,.08)}
-.tag small{display:block;font-size:12px;color:#5b6772}
+.tag{position:absolute;background:rgba(255,255,255,.96);border:1px solid #9aa6b0;border-radius:3px;padding:3px 8px;font-size:16px;line-height:1.35;color:#1d2a35;white-space:nowrap;transition:opacity .35s;box-shadow:0 2px 8px rgba(22,34,46,.08)}
+.tag small{display:block;font-size:13.5px;color:#5b6772}
 .tag.hot{border-color:var(--accent);color:#9a4a0c}
 .tag.cold{border-color:var(--cold);color:#1d5b93}
 
@@ -238,13 +240,13 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 
 /* 請求項 */
 .claim{background:#fcfbf8;border:1.5px solid #e1dbcf;border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;gap:4px}
-.claim p{font-size:19px;line-height:1.55;color:#2f3c47;border-radius:6px;padding:2px 8px;transition:background .35s,color .35s,box-shadow .35s}
+.claim p{font-size:21px;line-height:1.55;color:#2f3c47;border-radius:6px;padding:2px 8px;transition:background .35s,color .35s,box-shadow .35s}
 .claim p.el{margin-left:30px}
 .claim p.pre{font-weight:700;color:var(--ink)}
 .claim p.on{background:#fff1e4;box-shadow:inset 4px 0 0 var(--accent);color:#1d2a35}
 .claim .hl{color:var(--deep);font-weight:700}
 .claim u{text-decoration:none;border-bottom:2px solid var(--accent)}
-.anat{display:flex;gap:8px;align-items:center;font-size:17.5px;color:#33414c;flex-wrap:wrap}
+.anat{display:flex;gap:8px;align-items:center;font-size:19px;color:#33414c;flex-wrap:wrap}
 .anat i{font-style:normal;font-weight:700;color:#fff;background:var(--navy);border-radius:6px;padding:3px 12px}
 .anat i.a{background:var(--deep)}
 
@@ -252,34 +254,34 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 .flow{position:relative;height:345px}
 .flow svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fx{position:absolute;width:176px;height:90px;border:2px solid #b9b2a5;background:#fff;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;transition:background .25s,border-color .25s,box-shadow .25s,transform .25s}
-.fx b{font-family:var(--mono);font-size:15px;color:var(--deep)}
-.fx span{font-size:16.5px;line-height:1.3;color:#22303b}
+.fx b{font-family:var(--mono);font-size:16px;color:var(--deep)}
+.fx span{font-size:19px;line-height:1.3;color:#22303b}
 .fx.q{border-color:#e7a37a;border-style:solid}
 .fx.live{background:#fff1e4;border-color:var(--accent);box-shadow:0 0 0 5px rgba(232,114,44,.2);transform:scale(1.04)}
-.fl{font-size:15px;fill:#5d6873;font-weight:700}
+.fl{font-size:17px;fill:#5d6873;font-weight:700}
 .fa{fill:none;stroke:#7d8790;stroke-width:2}
 .th2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.th2 div{background:#fcfbf8;border:1.5px solid #e1dbcf;border-radius:10px;padding:10px 16px;font-size:18px;line-height:1.5;color:#3b4853}
-.th2 b{display:block;font-size:21px;color:var(--ink)}
+.th2 div{background:#fcfbf8;border:1.5px solid #e1dbcf;border-radius:10px;padding:10px 16px;font-size:20px;line-height:1.5;color:#3b4853}
+.th2 b{display:block;font-size:22px;color:var(--ink)}
 .th2 .pm{font-size:20px}
 
 /* 預期功效 */
 .eff{display:flex;flex-direction:column;gap:14px}
-.eff div{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;font-size:22px;line-height:1.45;color:#26333e}
+.eff div{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;font-size:24px;line-height:1.45;color:#26333e}
 .eff i{width:28px;height:28px;border-radius:50%;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;color:var(--accent);font-style:normal;font-size:16px;font-weight:900}
 .mkt{background:var(--navy);border-radius:12px;padding:16px 22px;display:flex;flex-direction:column;gap:8px}
-.mkt h4{font-size:16px;color:#f6a26b;font-weight:700;letter-spacing:.06em}
-.mkt div{display:grid;grid-template-columns:28px 1fr;gap:8px;font-size:20px;line-height:1.45;color:#e9eef2}
+.mkt h4{font-size:18px;color:#f6a26b;font-weight:700;letter-spacing:.06em}
+.mkt div{display:grid;grid-template-columns:28px 1fr;gap:8px;font-size:22px;line-height:1.45;color:#e9eef2}
 .mkt div i{font-style:normal;font-family:var(--mono);color:#f6a26b;font-weight:700}
-.blk h4{font-size:16px;color:var(--deep);font-weight:700;letter-spacing:.06em;margin-bottom:8px}
+.blk h4{font-size:18px;color:var(--deep);font-weight:700;letter-spacing:.06em;margin-bottom:8px}
 .eff div{transition:color .35s}.eff div.on span{color:var(--deep);font-weight:700}
 .eff div.on i{background:var(--accent);color:#fff}
 
 /* 附屬項 */
-.dep{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;font-size:19.5px;line-height:1.55;color:#2f3c47;padding:7px 10px;border-radius:8px;transition:background .35s,box-shadow .35s,opacity .45s,transform .45s}
-.dep i{font-style:normal;font-family:var(--mono);font-weight:700;color:#fff;background:var(--navy);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.dep{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;font-size:21px;line-height:1.55;color:#2f3c47;padding:7px 10px;border-radius:8px;transition:background .35s,box-shadow .35s,opacity .45s,transform .45s}
+.dep i{font-style:normal;font-family:var(--mono);font-weight:700;color:#fff;background:var(--navy);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:17px}
 .dep.on{background:#fff1e4;box-shadow:inset 4px 0 0 var(--accent)}
-.mstep{font-size:19px;line-height:1.55;color:#2f3c47;padding:3px 10px}
+.mstep{font-size:21px;line-height:1.55;color:#2f3c47;padding:3px 10px}
 
 /* 申請書圖式＋符號 */
 .figw{position:relative;width:100%;max-width:640px;aspect-ratio:1800/1240;margin:auto}
@@ -290,7 +292,7 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 
 /* 開場問題（第 2 頁） */
 .quiz{display:flex;flex-direction:column;gap:20px;height:100%}
-.quiz .qk{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--deep);font-weight:700}
+.quiz .qk{font-family:var(--mono);font-size:17px;letter-spacing:.14em;color:var(--deep);font-weight:700}
 .quiz .qq{font-size:36px;font-weight:900;line-height:1.35;color:var(--ink)}
 .quiz .qo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .quiz .qo div{display:flex;align-items:center;gap:16px;font-size:28px;font-weight:700;color:#26333e;background:#fcfbf8;border:2px solid #e1dbcf;border-radius:12px;padding:16px 20px;transition:opacity .4s,border-color .4s,background .4s,box-shadow .4s,color .4s}
@@ -304,9 +306,9 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 
 /* 台灣前案（第 4 頁第 4 步） */
 .cards.tw .card{padding:16px 18px;gap:7px}
-.cards.tw .card b{font-size:23px}
-.cards.tw .card span{font-size:18.5px;line-height:1.55}
-.cards.tw .card .lim{font-size:17px}
+.cards.tw .card b{font-size:27px}
+.cards.tw .card span{font-size:23px;line-height:1.55}
+.cards.tw .card .lim{font-size:21px}
 .cards.tw .qy{display:flex;flex-direction:column;margin:2px 0 6px}
 .cards.tw .qy div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid rgba(255,255,255,.14);padding:5px 0}
 .cards.tw .card .qy span{font-size:15.5px;line-height:1.4;color:#e9eef2}
@@ -582,11 +584,11 @@ function simPanel(S) {
     if (a && st < 0) st = i;
     if (!a && st >= 0) { sh += `<rect x="${x(st).toFixed(1)}" y="4" width="${(x(i) - x(st)).toFixed(1)}" height="${Hp - 12}" fill="#2f7dc0" opacity=".12"/>`; st = -1; }
   }
-  const line = (v, t, c) => `<line x1="${X0}" x2="${Wp - 4}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${X0 - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="${c}" font-weight="700">${t}</text>`;
+  const line = (v, t, c) => `<line x1="${X0}" x2="${Wp - 4}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${X0 - 6}" y="${y(v) + 4}" text-anchor="end" font-size="14" fill="${c}" font-weight="700">${t}</text>`;
   const th = S.params.mode === 1 ? line(.3, '門檻 0.3', '#a8440f') : line(.3, '啟動 0.3', '#a8440f') + line(.1, '停止 0.1', '#2f7dc0');
   S.pcache = `<svg width="${Wp}" height="${Hp}" style="display:block;font-family:'Roboto Mono',monospace">
     <rect x="${X0}" y="4" width="${Wp - X0 - 4}" height="${Hp - 12}" fill="#faf9f6" stroke="#e3ded4"/>${sh}${th}
-    <text x="${X0 + 6}" y="16" font-size="12" fill="#5d6873">ΔT（°C，示意）　淡藍底＝加大冷卻中</text>
+    <text x="${X0 + 6}" y="17" font-size="14" fill="#5d6873">ΔT（°C，示意）　淡藍底＝加大冷卻中</text>
     <polyline points="${pl}" fill="none" stroke="#16222e" stroke-width="2"/></svg>`;
   return S.pcache;
 }
@@ -779,9 +781,9 @@ const CAM = {
   sup: { cam: [36, -52, 26], tgt: [9, 0, 10] },
 };
 const DEV = { field: 1, dev: 1, pipe: 1, sig: 1 };
-const P_TEMP = `<div class="tgrad"><span>下冷</span><i></i><span>上熱</span></div><div style="margin-top:8px">顏色代表相對溫度高低（示意）。模型比例大致參考論文的 COMSOL 模型；變形量大幅放大，只為說明方向。</div>`;
-const P_SYS = `<div class="lg"><span><i style="background:#2b7fd6"></i>水冷板／水路 33</span><span><i style="background:#c2410c;width:12px;height:12px;border-radius:50%"></i>溫度感測器 21、22</span><span><i style="background:repeating-linear-gradient(90deg,#5d6873 0 6px,transparent 6px 10px)"></i>訊號線</span><span><i style="background:#16222e"></i>控制單元 40</span></div><div style="margin-top:8px">水冷板顏色越深代表流量越大；數字對應申請書的符號說明。拖曳可旋轉模型，按 R 回到預設視角。</div>`;
-const P_PARAM = `<div class="pgrid"><div><small>溫度｜冷卻水溫</small><b>21–23 °C</b></div><div><small>門檻｜啟動／停止</small><b>0.2–0.4／0.05–0.15 °C</b></div><div><small>壓力｜供水壓力</small><b>0.1–0.3 MPa</b></div><div><small>時間｜控制週期</small><b>5–30 秒</b></div></div><div style="margin-top:10px">流量 1–5 L/min、上下流量比 1 : 0.5～1 : 1。除冷卻水溫外多為本組設計值，詳見第 13 頁。</div>`;
+const P_TEMP = `<div class="tgrad"><span>下冷</span><i></i><span>上熱</span></div><div style="margin-top:8px">顏色代表相對溫度（示意）；變形量已大幅放大。</div>`;
+const P_SYS = `<div class="lg"><span><i style="background:#2b7fd6"></i>水冷板／水路 33</span><span><i style="background:#c2410c;width:12px;height:12px;border-radius:50%"></i>溫度感測器 21、22</span><span><i style="background:repeating-linear-gradient(90deg,#5d6873 0 6px,transparent 6px 10px)"></i>訊號線</span><span><i style="background:#16222e"></i>控制單元 40</span></div><div style="margin-top:8px">水冷板顏色越深，流量越大；數字對應申請書符號。</div>`;
+const P_PARAM = `<div class="pgrid"><div><small>溫度｜冷卻水溫</small><b>21–23 °C</b></div><div><small>門檻｜啟動／停止</small><b>0.2–0.4／0.05–0.15 °C</b></div><div><small>壓力｜供水壓力</small><b>0.1–0.3 MPa</b></div><div><small>流量｜各水冷板</small><b>1–5 L/min</b></div><div><small>比例｜上：下流量</small><b>1 : 0.5～1 : 1</b></div><div><small>時間｜控制週期</small><b>5–30 秒</b></div></div>`;
 const ICON = {
   fac: `<svg class="ic" viewBox="0 0 46 46" fill="none" stroke="#16222e" stroke-width="2.2" stroke-linejoin="round"><path d="M5 40V20l10 6v-6l10 6V12h8v28z"/><path d="M3 40h40"/><path d="M39 8v19" stroke="#e8722c"/><circle cx="39" cy="31" r="3.4" stroke="#e8722c"/></svg>`,
   cnc: `<svg class="ic" viewBox="0 0 46 46" fill="none" stroke="#16222e" stroke-width="2.2" stroke-linejoin="round"><rect x="5" y="7" width="36" height="24" rx="3"/><path d="M17 39h12M23 31v8"/><path d="M10 25c5-1 7-12 13-12s7 9 13 8" stroke="#e8722c"/></svg>`,
@@ -802,7 +804,7 @@ const EV_SRC = [
   { n: 'US 6,923,603 B2', who: 'Makino｜2005 公告', url: 'https://patents.google.com/patent/US6923603B2/en' },
   { n: 'US 5,582,237 A', who: 'Miyano｜1996 公告', url: 'https://patents.google.com/patent/US5582237A/en' },
   { n: 'US 6,675,549 B1', who: 'Makino｜2004 公告', url: 'https://patents.google.com/patent/US6675549B1/en' },
-  { n: '中興大學碩論（2018）', who: '國家圖書館博碩士論文｜目前只讀到摘要', url: '' },
+  { n: '中興大學碩論（2018）', who: '國家圖書館博碩士論文｜依摘要比對', url: '' },
   { n: '本案（請求項草稿）', who: '本組撰寫的申請專利範圍', url: '' },
 ];
 const EVI = [
@@ -826,7 +828,7 @@ const EVI = [
    ['實施例 2', '風量事先分配到加工室與立柱後方，不依溫差即時調整上下。'],
    ['實施例 1', '空調在設定的溫度區間內開關；溫差超標時只停止加工，不是溫差雙門檻控制。'],
    ['實施例 2', '要加裝立柱後罩和送風機，屬於改裝，不只是外貼。']],
-  [['摘要', '摘要沒有說明量的是單點溫度還是溫差，標為未揭露；待讀全文確認。'],
+  [['摘要', '摘要沒有說明量的是單點溫度還是溫差，標為未揭露。'],
    ['摘要', '在大型龍門機的橫樑裝小型冷卻水塊，搭配類神經網路；控溫位置只在橫樑。'],
    ['摘要', '摘要沒有說明是否分區調整，標為未揭露。'],
    ['摘要', '摘要沒有說明控制門檻，標為未揭露。'],
@@ -849,32 +851,29 @@ const QUIZ = `<div class="quiz">
   <div class="qans" data-s="1"><b>答案：D，約 <em>40–70%</em></b><span>熱變位是工具機最大的誤差來源（Bryan, 1990, CIRP Annals）</span></div>
 </div>`;
 const MOTIV = `<div class="row grow" style="gap:26px">
-  ${fig(IMG.tilt, '門橋溫度差異造成結構傾斜（研討會簡報）', 3, 'flex:0 0 238px')}
+  ${fig(IMG.tilt, '溫差造成龍門傾斜（研討會簡報）', 3, 'flex:0 0 238px')}
   <div class="col" style="gap:12px">
-    ${pt(2, '① 熱變位是最大的誤差來源', '工具機加工誤差約 <i class="pm">40–70%</i> 來自熱變位（Bryan, 1990）；鋼材每公尺、每升高 1 °C 約伸長 <i class="pm">0.01 mm</i>。', '2')}
-    ${pt(3, '② 龍門上熱下冷就會傾斜', '廠房越高越熱（論文設定：每升高 100 cm 加 1 °C）；橫樑熱、立柱下段冷，龍門傾倒、彎曲，精度難守 <i class="pm">0.02 mm</i>。', '3-4')}
-    ${pt(5, '③ 延續本組研究，發展成專利', 'CSME2025 論文已用 COMSOL 比較 <i class="pm">30 組</i>點位，找出最有效的冷卻位置；本案再加上控制方法。', '5')}
-    <div class="note" data-s="5" style="margin-top:auto">來源：Bryan（1990）CIRP Annals；US 5,582,237；CSME2025 論文與研討會簡報 B15-004</div>
+    ${pt(2, '① 熱變位是最大的誤差來源', '加工誤差約 <i class="pm">40–70%</i> 來自熱變位；鋼材每公尺升溫 1 °C 約伸長 <i class="pm">0.01 mm</i>。', '2')}
+    ${pt(3, '② 龍門上熱下冷就會傾斜', '廠房越高越熱（論文設定每 100 cm 加 1 °C）；橫樑熱、立柱冷，龍門傾斜，精度難守 <i class="pm">0.02 mm</i>。', '3-4')}
+    ${pt(5, '③ 延續本組研究，發展成專利', 'CSME2025 論文已用 COMSOL 比較 <i class="pm">30 組</i>冷卻點位；本案再加上控制方法。', '5')}
+    <div class="note" data-s="5" style="margin-top:auto">來源：Bryan（1990）CIRP Annals；US 5,582,237；CSME2025 論文 B15-004</div>
   </div></div>`;
 
 /* 第 4 頁第 4 步：台灣前案（Google Patents 國別 TW，2026-11-26 檢索） */
-const TWPA = `<div class="lead" style="font-size:26px">我們也查了<em>台灣前案</em>（Google Patents，國別 TW）</div>
-  <div class="cards tw grow" style="grid-template-columns:1.06fr 1fr 1fr 1fr;gap:16px">
-    <div class="card dk"><div class="n">查過的範圍｜2026-11-26</div><b>3 組條件，去重後 9 件</b>
-      <div class="qy">${[['B23Q 11/14＋溫差', '約 5 件'], ['B23Q 11/14＋龍門／門型／橫樑', '約 5 件'], ['B23Q 11/0003＋立柱', '2 件']].map(([a, b]) => `<div><span>${a}</span><i>${b}</i></div>`).join('')}</div>
-      <span>9 件逐件看過；其餘 5 件是工件夾具恆溫、定溫水、控制盤散熱、熱變位補償與籠式機架，和本案的控制方式無關。</span></div>
-    <div class="card"><div class="n">TWI566878B｜東芝機械</div><b>門型雙柱，柱與樑內有水槽</b>
-      <span>立柱和橫樑內部做成互通的水槽，灌恆溫冷卻水（與 US 9,511,465 同族）。</span>
-      <div class="lim">差異：只有水位感測，不量溫度、不分區；做在鑄件裡，舊機台不能加裝。</div></div>
-    <div class="card"><div class="n">TWI618597B｜TWI777382B</div><b>用溫差控制冷卻設備</b>
-      <span>依液溫或送風溫度和機體溫度的差，啟停或降頻冷卻機；工研院那件也在避免壓縮機反覆開關。</span>
-      <div class="lim">差異：控制的是加工液、主軸送風的溫度，不是結構上下溫差，也不分上下區。</div></div>
+const TWPA = `<div class="lead">台灣前案（Google Patents，國別 TW）：<em>9 件逐件看過</em></div>
+  <div class="cards tw grow" style="grid-template-columns:repeat(3,1fr);gap:16px">
+    <div class="card"><div class="n">TWI566878B｜東芝機械</div><b>柱與樑內有水槽</b>
+      <span>立柱、橫樑內部互通水槽，灌恆溫冷卻水（同族 US 9,511,465）。</span>
+      <div class="lim">差異：只有水位感測，不量溫度、不分區；舊機台不能加裝。</div></div>
+    <div class="card"><div class="n">TWI618597B｜TWI777382B</div><b>依溫差啟停冷卻機</b>
+      <span>依液溫或送風溫度與機體的溫差，啟停或降頻冷卻機。</span>
+      <div class="lim">差異：不是結構的上下溫差，也不分上下區。</div></div>
     <div class="card"><div class="n">TW201700213A｜中興大學</div><b>主軸支撐件外貼溫控片</b>
-      <span>單柱機在主軸支撐件外貼電熱片和致冷晶片，依變形分析決定要啟用哪些溫控片。</span>
-      <div class="lim">差異：單柱機；說明書沒有依溫度或溫差自動啟停的門檻。</div></div>
+      <span>單柱機外貼電熱片與致冷晶片，依變形分析決定啟用哪些。</span>
+      <div class="lim">差異：單柱機；沒有依溫差自動啟停的門檻。</div></div>
   </div>
-  <div class="gapc"><b>所以本案的差異是：國內前案也沒有一件同時做到「量橫樑對立柱的溫差＋上下分區調整＋啟動／停止雙門檻」</b><span>結論和國外前案相同，下一頁逐項比較。智慧局 GPSS 尚未檢索，正式申請前建議再用分類號 B23Q 11/14 查一次。</span></div>
-  <div class="note">來源：Google Patents（2026-11-26 檢索，國別 TW）；TWI566878B、TWI618597B、TWI777382B、TW201700213A 原文</div>`;
+  <div class="gapc"><b>國內前案也沒有一件同時做到：橫樑對立柱溫差＋上下分區調整＋啟動／停止雙門檻</b></div>
+  <div class="note">來源：Google Patents（2026-11-26 檢索，國別 TW）原文</div>`;
 
 const DECK = {
   title: '龍門溫差式均溫系統｜專利互動簡報',
@@ -886,8 +885,7 @@ const DECK = {
   content: `<div class="cv"><div class="cv-k">專利分析｜期末小組報告</div>
   <h1>龍門加工機之<br><em>溫差式</em>均溫系統<br>及其方法</h1>
   <div class="s">發明專利申請書簡報</div>
-  <div class="a">四智四丙｜發明人：龔孟謙、周大凱、鄭楷諺、陳宣佑</div>
-  <div class="howto"><span><b>點畫面／→</b>下一步</span><span><b>←</b>上一步</span><span><b>拖曳</b>旋轉模型</span><span><b>1–7</b>跳章節</span><span><b>F</b>全螢幕</span><span><b>P</b>講者視窗</span><span><b>Q</b>備答卡</span></div></div>`,
+  <div class="a">四智四丙｜發明人：龔孟謙、周大凱、鄭楷諺、陳宣佑</div></div>`,
   steps: [{ set: { field: 1 }, cam: [26, -58, 24], tgt: [0, 0, 11], spin: true, lab: ['hot', 'cold'] }] },
 
 /* ---------- 2 選題動機 ---------- */
@@ -905,12 +903,12 @@ const DECK = {
 /* ---------- 3 市面做法 ---------- */
 { st: 2, kick: '02 市面與前案｜市面做法', title: '市面上怎麼解決熱變位？',
   content: `<div class="cards mk" style="grid-template-columns:repeat(4,1fr);gap:20px;height:405px">
-  ${[['做法 01', '恆溫廠房', '整間廠房控溫，讓環境溫度不隨高度和時間變化。', '限制：建置與電費高，大型龍門廠房很難做到。', ICON.fac],
-     ['做法 02', 'CNC 熱補償軟體', '用溫度感測器加軸位置資料預測變形，再讓刀具反向補償（如 Okuma TAS-C）。', '限制：結構還是在變形，傾斜不易靠補償修正。', ICON.cnc],
-     ['做法 03', '冷卻機', '冷卻主軸或切削液，帶走加工產生的熱（如 Haas 冷卻液冷卻機）。', '限制：處理主軸與切削熱，不是環境造成的上下溫差。', ICON.chill],
-     ['做法 04', '結構內建流道', '在床台或立柱鑄件內做流道，循環溫控液體（如 US 6,923,603）。', '限制：要在鑄件內做流道，舊機台難加裝。', ICON.chan]]
+  ${[['做法 01', '恆溫廠房', '整間廠房控溫，環境溫度不隨高度變化。', '限制：建置與電費高，大型廠房難做到。', ICON.fac],
+     ['做法 02', 'CNC 熱補償軟體', '量溫度預測變形，讓刀具反向補償（如 Okuma TAS-C）。', '限制：結構仍在變形，傾斜難以補償。', ICON.cnc],
+     ['做法 03', '冷卻機', '冷卻主軸或切削液，帶走加工熱（如 Haas 冷卻機）。', '限制：不處理環境造成的上下溫差。', ICON.chill],
+     ['做法 04', '結構內建流道', '在鑄件內做流道，循環溫控液體（如 US 6,923,603）。', '限制：要改鑄件，舊機台難加裝。', ICON.chan]]
     .map(([n, b, s, l, ic], i) => `<div class="card" data-s="${i}" data-on="${i}">${ic}<div class="n">${n}</div><b>${b}</b><span>${s}</span><div class="lim" data-on="${i},4">${l}</div></div>`).join('')}</div>
-  <div class="gapc" data-s="4"><b>共同缺口：沒有一種做法是「依龍門上下溫差，分別調整橫樑和立柱的冷卻」</b><span>本案的切入點：外貼水冷板＋上下溫差控制，直接讓結構均溫，也能和熱補償軟體一起用。</span></div>
+  <div class="gapc" data-s="4"><b>共同缺口：沒有一種做法「依龍門上下溫差，分別調整橫樑和立柱的冷卻」</b><span>本案切入點：外貼水冷板＋上下溫差控制，也能和熱補償軟體並用。</span></div>
   <div class="note" data-s="0" style="margin-top:auto">來源：Okuma Thermo-Friendly Concept；Haas Coolant Chiller；US 7,114,895；US 6,923,603</div>`,
   steps: [
     { say: '做法一：恆溫廠房，整間控溫。效果好，但建置和電費很高，大型龍門廠房很難做到。' },
@@ -922,16 +920,16 @@ const DECK = {
 
 /* ---------- 4 先前技術比對 ---------- */
 { st: 2, kick: '02 市面與前案｜先前技術', title: '先前技術比對',
-  content: `<table class="tb" style="font-size:20.5px">
+  content: `<table class="tb" style="font-size:24px">
     <tr><th style="width:24%">案號／文獻</th><th style="width:42%">做法</th><th>不足之處</th></tr>
-    ${[['EP 4011545 A1<br><span class="note">Tecnalia，2022 公開</span>', '立式車床橫樑內設冷卻迴路；單點溫度高於上限就開閥、低於下限就關閥', '只看單點絕對溫度；不分上下區域調整', 0],
-       ['US 6,923,603', '在立柱內部循環液體；實施例依立柱上下溫差開關泵浦', '單一迴路整體開關，上下無法分別調整；沒有停止門檻', 1],
-       ['US 5,582,237', '可貼附的袋狀熱交換單元，用加熱後的流體讓溫度分布均勻', '需要加熱器、泵浦與流體管路', 2],
-       ['US 6,675,549', '送同溫空氣到加工室與立柱後方，讓立柱前後溫度相同', '只處理前後溫差，要整個空間送風', 2],
-       ['中興大學碩論（2018）', '大型龍門機橫樑裝小型冷卻水塊，搭配類神經網路', '控溫位置只在橫樑', 2]]
-      .map(([a, b, c, s]) => `<tr data-s="${s}" data-on="${s}"><td class="n" style="font-size:19px">${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}
+    ${[['EP 4011545 A1<br><span class="note">Tecnalia，2022</span>', '立式車床橫樑內冷卻迴路；單點溫度高於上限開閥、低於下限關閥', '只看單點溫度，不分上下區', 0],
+       ['US 6,923,603', '立柱內循環液體；依立柱上下溫差開關泵浦', '單一迴路整體開關；沒有停止門檻', 1],
+       ['US 5,582,237', '可貼附的袋狀熱交換單元', '需要加熱器、泵浦與管路', 2],
+       ['US 6,675,549', '送同溫空氣，讓立柱前後同溫', '只處理前後溫差', 2],
+       ['中興大學碩論（2018）', '橫樑裝小型冷卻水塊＋類神經網路', '只在橫樑控溫', 2]]
+      .map(([a, b, c, s]) => `<tr data-s="${s}" data-on="${s}"><td class="n" style="font-size:21px">${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}
   </table>
-  <div class="warn" data-s="1"><b>要特別注意：</b>「用上下溫差控制」本身不是新的（US 6,923,603 已有）→ 本案的差異在<b>橫樑對立柱的溫差、上下分區調整、啟動＋停止雙門檻</b>，下一頁逐項比較。</div>
+  <div class="warn" data-s="1"><b>注意：</b>「用上下溫差控制」本身不是新的（US 6,923,603 已有）；本案差在<b>橫樑對立柱溫差、上下分區調整、啟動＋停止雙門檻</b>。</div>
   <div class="note" data-s="0" style="margin-top:auto">來源：EPO、USPTO、Justia、國家圖書館博碩士論文</div>`,
   steps: [
     { say: '最接近的是 EP 4011545：橫樑內設冷卻迴路，量單點溫度，高於上限開閥、低於下限關閥。' },
@@ -946,9 +944,9 @@ const DECK = {
     <tr><th style="width:22%">比較特徵</th>${['EP 4011545', 'US 6,923,603', 'US 5,582,237', 'US 6,675,549', '中興碩論'].map(h => `<th>${h}</th>`).join('')}<th class="me">本案</th></tr>
     ${MX.map(([f, ...cs], i) => `<tr data-s="${i}" data-on="${i}"><td>${f}</td>${cs.map(([k, t], j) => `<td class="ev${j === 5 ? ' me' : ''}" data-ev="${j},${i}"><span class="sy ${k}">${SYM[k]}<small>${t}</small></span></td>`).join('')}</tr>`).join('')}
   </table>
-  <div class="note" data-s="0">○ 有　△ 部分符合　× 沒有　－ 資料未揭露（中興碩論只讀到摘要）　<b class="evh">▸ 點任一格，看原文出處</b></div>
+  <div class="note" data-s="0">○ 有　△ 部分符合　× 沒有　－ 未揭露</div>
   <div class="lead" data-s="5" style="font-size:28px">五件前案沒有一件同時具備這五項，<em>本案的新穎性就在這個組合</em>。</div>
-  <div class="note" data-s="0" style="margin-top:auto">來源：EPO、USPTO、Google Patents 原文。另查到東芝 US 9,511,465（＝TWI566878B）同時冷卻橫樑與立柱，但不量溫度、不分區，結論不變。</div>`,
+  <div class="note" data-s="0" style="margin-top:auto">來源：EPO、USPTO、Google Patents 原文</div>`,
   steps: [
     { say: '量的是不是上下溫差：除了本案，只有 US 6,923,603 也是，但它只量立柱上下兩點。' },
     { say: '有沒有同時顧到橫樑和立柱：表上五件都只顧其中一個；東芝那件兩者都冷卻，但不量溫度。' },
@@ -961,14 +959,13 @@ const DECK = {
 /* ---------- 6 改善方法 ---------- */
 { st: 3, kick: '03 改善方法', title: '我們從哪裡突破？', scene: 'gantry', param: P_SYS,
   content: `<div class="cards grow" style="grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:16px">
-  ${[['類別 01', '材料', '水冷板用鋁合金或銅，與結構之間加導熱膏或導熱墊，降低接觸熱阻。'],
-     ['類別 02', '機械結構', '在橫樑正面、上表面與兩立柱正面外貼水冷板，不必改造鑄件。'],
-     ['類別 03', '設計與電子電機運作方式', '控制單元讀兩支溫度感測器，依溫差和雙門檻，用比例閥分別調整上下流量。'],
-     ['類別 04', '技術整合與調整', '把 COMSOL 模擬選位、溫度感測、水冷與控制整合成一套：先模擬選點，再上實機。'],
-     ['類別 05', '參數改變', '溫度：水溫 21–23 °C<br>門檻：0.2–0.4／0.05–0.15 °C<br>壓力：0.1–0.3 MPa<br>時間：控制週期 5–30 秒'],
-     ['小結', '用到規則單 6 類中的 5 類', '製程改善不涉及：本案改的是機台本身，不是加工製程。']]
-    .map(([n, b, s], i) => `<div class="card${i === 5 ? ' dk' : ''}" data-s="${i}" data-on="${i}" style="padding:16px"><div class="n">${n}</div><b style="font-size:22.5px">${b}</b><span style="font-size:19.5px">${s}</span></div>`).join('')}</div>
-  <div class="note" data-s="0">類別依「115-1 專利分析分組上台簡報規則」</div>`,
+  ${[['類別 01', '材料', '鋁合金或銅水冷板，加導熱膏降低接觸熱阻。'],
+     ['類別 02', '機械結構', '橫樑正面、上表面與立柱正面外貼水冷板，不改鑄件。'],
+     ['類別 03', '設計與電子電機運作方式', '依溫差與雙門檻，用比例閥分別調整上下流量。'],
+     ['類別 04', '技術整合與調整', '模擬選點、溫度感測、水冷與控制整合成一套。'],
+     ['類別 05', '參數改變', '水溫、溫差門檻、供水壓力、控制週期都訂出範圍。'],
+     ['小結', '用到規則單 6 類中的 5 類', '製程改善不涉及：改的是機台本身。']]
+    .map(([n, b, s], i) => `<div class="card${i === 5 ? ' dk' : ''}" data-s="${i}" data-on="${i}" style="padding:16px"><div class="n">${n}</div><b style="font-size:24px">${b}</b><span style="font-size:21px">${s}</span></div>`).join('')}</div>`,
   steps: [
     { say: '材料：水冷板用鋁合金或銅，和結構之間加導熱膏或導熱墊，降低接觸熱阻。', set: { field: 1, dev: 1 }, hot: ['plate*'], ...CAM.colL, lab: ['mat'] },
     { say: '機械結構：在橫樑正面、上表面和兩支立柱正面外貼水冷板，不需要改造鑄件。', set: { field: 1, dev: 1 }, hot: ['plate*'], ...CAM.g, lab: ['m31', 'm32'] },
@@ -980,13 +977,12 @@ const DECK = {
 
 /* ---------- 7 系統構成 ---------- */
 { st: 4, kick: '04 系統與控制｜系統構成', title: '系統構成與符號說明', scene: 'gantry', param: P_SYS,
-  content: `<table class="tb" style="font-size:20px">
+  content: `<table class="tb" style="font-size:24px">
     <tr><th style="width:90px">符號</th><th>名稱</th></tr>
     ${[['11', '立柱', 0], ['12', '橫樑', 0], ['21', '第一溫度感測器（橫樑上部）', 1], ['22', '第二溫度感測器（立柱下段）', 1], ['31', '上部溫控模組（點位 9、11）', 2], ['32', '下部溫控模組（點位 1、5）', 2],
        ['33', '水路（藍色實線）', 3], ['40', '控制單元（虛線為訊號線）', 4], ['50', '冷卻水供應單元（冷卻機、泵、比例閥）', 3]]
       .map(([n, t, s]) => `<tr data-on="${s}"><td class="n" style="font-weight:700">${n}</td><td>${t}</td></tr>`).join('')}
-  </table>
-  <div class="note" style="margin-top:auto">專利圖用數字標示元件，數字要和請求項、說明書一致。圖式為本組依論文點位繪製的示意圖。</div>`,
+  </table>`,
   steps: [
     { say: '專利圖用數字標示每個元件：11 是立柱，12 是橫樑，數字要和請求項一致。', set: { field: 0, dev: 1 }, focus: ['beam', 'colL', 'colR', 'ram', 'bed'], ...CAM.g, lab: ['l11', 'l12'] },
     { say: '21 是第一溫度感測器，裝在橫樑上部；22 是第二溫度感測器，裝在立柱下段。', set: { field: 0, dev: 1 }, hot: ['sens*'], ...CAM.sens, lab: ['s21', 's22'] },
@@ -994,7 +990,7 @@ const DECK = {
     { say: '冷卻水供應單元 50 有冷卻機、泵和比例閥，藍色水路 33 把水送到上下模組。', set: { field: 0, dev: 1, pipe: 1, qU: .7, qL: .5 }, hot: ['pipe', 'supply'], ...CAM.sup, lab: ['w33', 'u50'] },
     { say: '兩支感測器把溫度送到控制單元 40，算出溫差後透過比例閥分別調整上下水量。', set: { field: 0, ...DEV, qU: .7, qL: .5 }, hot: ['ctrl', 'sig'], ...CAM.d, lab: ['c40', 's21', 's22'] },
     { say: '這就是申請書的圖式：本案的溫控模組以水冷板作為實施例。', set: { field: 0, ...DEV, qU: .7, qL: .5 }, ...CAM.df,
-      c: `<div class="fig grow" data-s="5"><div class="im" style="padding:10px">${FIG_SYS}</div><div class="cap"><b>申請書圖式</b>（本組依論文點位繪製的示意圖）：藍色實線為水路，虛線為訊號線，橘點為溫度感測器。</div></div>` },
+      c: `<div class="fig grow" data-s="5"><div class="im" style="padding:10px">${FIG_SYS}</div><div class="cap"><b>申請書圖式</b>：藍色實線為水路，虛線為訊號線，橘點為溫度感測器。</div></div>` },
   ] },
 
 /* ---------- 8 控制方法 ---------- */
@@ -1007,15 +1003,14 @@ const DECK = {
       <path class="fa" marker-end="url(#ah)" d="M616 264H588"/><text class="fl" x="594" y="254">是</text>
       <path class="fa" marker-end="url(#ah)" d="M498 309V332H88V159"/><text class="fl" x="200" y="326">回到 S1，持續監測</text>
     </svg>
-    <div class="fx" data-sx="S1" style="left:0;top:67px"><b>S1</b><span>量測 T上（橫樑上部）與 T下（立柱下段）</span></div>
+    <div class="fx" data-sx="S1" style="left:0;top:67px"><b>S1</b><span>量測 T上、T下</span></div>
     <div class="fx" data-sx="S2" style="left:205px;top:67px"><b>S2</b><span>計算溫差<br>ΔT = T上 − T下</span></div>
     <div class="fx q" data-sx="S3" style="left:410px;top:67px"><b>S3</b><span>ΔT ≥ 啟動門檻？</span></div>
-    <div class="fx" data-sx="S4" style="left:616px;top:67px"><b>S4</b><span>加大上部冷卻、調整下部模組（依 ΔT 比例）</span></div>
-    <div class="fx q" data-sx="S5" style="left:616px;top:219px"><b>S5</b><span>重新量測後，ΔT ≤ 停止門檻？</span></div>
-    <div class="fx" data-sx="S6" style="left:410px;top:219px"><b>S6</b><span>維持基本供水，持續監測</span></div>
+    <div class="fx" data-sx="S4" style="left:616px;top:67px"><b>S4</b><span>加大上部冷卻、調整下部</span></div>
+    <div class="fx q" data-sx="S5" style="left:616px;top:219px"><b>S5</b><span>ΔT ≤ 停止門檻？</span></div>
+    <div class="fx" data-sx="S6" style="left:410px;top:219px"><b>S6</b><span>維持基本供水</span></div>
   </div>
-  <div class="th2" data-s="3"><div><b>啟動門檻 ΔT<sub>on</sub></b>例 <i class="pm">0.3 °C</i>（範圍 0.2～0.4 °C）</div><div><b>停止門檻 ΔT<sub>off</sub></b>例 <i class="pm">0.1 °C</i>（範圍 0.05～0.15 °C）</div></div>
-  <div class="note" style="margin-top:auto">右側是控制邏輯示意：溫度、流量是設定的示意值，不是實測或 COMSOL 結果。第 4 步可按模型右下「單一門檻」比較閥門切換次數。</div>`,
+  <div class="th2" data-s="3"><div><b>啟動門檻 ΔT<sub>on</sub></b>例 <i class="pm">0.3 °C</i>（範圍 0.2～0.4 °C）</div><div><b>停止門檻 ΔT<sub>off</sub></b>例 <i class="pm">0.1 °C</i>（範圍 0.05～0.15 °C）</div></div>`,
   steps: [
     { say: 'S1 量測橫樑上部和立柱下段的溫度，S2 計算溫差；只靠固定貼板，溫差會停在約 0.5 °C。', set: { ...DEV, sim: 1, ctl: 0 }, ...CAM.d, lab: ['s21', 's22'] },
     { say: 'S3 溫差達到啟動門檻，就到 S4：加大上部冷卻，同時依溫差比例調整下部模組。', set: { ...DEV, sim: 1, ctl: 1 }, ...CAM.d, lab: ['zU', 'zL'] },
@@ -1025,11 +1020,11 @@ const DECK = {
 
 /* ---------- 9 創新性 ---------- */
 { st: 5, kick: '05 創新與驗證｜創新性', title: '本發明的三個創新點', scene: 'gantry', param: P_SYS,
-  content: `${[['創新點 01', '溫差＋雙門檻控制', '量測橫樑上部與立柱下段的溫差 ΔT，並設啟動、停止兩個門檻，避免閥門頻繁切換。', '對照：US 6,923,603 只量立柱上下，沒有停止門檻'],
-     ['創新點 02', '上下分區調整', '上部、下部水冷板分開調整流量，讓上下溫度趨於一致，而不是整台一起降溫。', '對照：前案沒有依上下溫差分別調整上部與下部'],
-     ['創新點 03', '依模擬的最少佈點', '依 COMSOL 比較 30 組點位組合的結果配置模組，只需兩組模組、兩個感測器。', '對照：傳統做法靠實機逐一貼片測試']]
-    .map(([n, b, s, l], i) => `<div class="card" data-s="${i}" data-on="${i}" style="display:grid;grid-template-columns:200px 1fr;gap:4px 18px;padding:12px 18px"><div><div class="n">${n}</div><b style="font-size:23px">${b}</b></div><div><span style="display:block;font-size:19.5px">${s}</span><span style="display:block;font-size:17px;color:#3d6a96;margin-top:4px">${l}</span></div></div>`).join('')}
-  <div class="gapc" data-s="3" data-on="3" style="margin-top:auto"><b style="font-size:22px">專利種類：本案改善的是「方法」與「系統」→ 申請發明專利</b><span style="font-size:18.5px">新型專利只保護物品的形狀、構造，不能保護方法；本案同時申請系統（請求項 1）與方法（請求項 7）。</span></div>`,
+  content: `${[['創新點 01', '溫差＋雙門檻控制', '量橫樑上部對立柱下段的溫差；啟動、停止兩個門檻，避免閥門頻繁切換。', '對照：US 6,923,603 只量立柱上下，沒有停止門檻'],
+     ['創新點 02', '上下分區調整', '上下水冷板分開調流量，讓上下溫度一致，不是整台一起降溫。', '對照：前案沒有依溫差分別調整上下'],
+     ['創新點 03', '依模擬的最少佈點', '依 COMSOL 30 組點位的比較配置，只需兩組模組、兩個感測器。', '對照：傳統做法靠實機逐一貼片測試']]
+    .map(([n, b, s, l], i) => `<div class="card" data-s="${i}" data-on="${i}" style="display:grid;grid-template-columns:210px 1fr;gap:4px 18px;padding:12px 18px"><div><div class="n">${n}</div><b style="font-size:25px">${b}</b></div><div><span style="display:block;font-size:21px">${s}</span><span style="display:block;font-size:19px;color:#3d6a96;margin-top:4px">${l}</span></div></div>`).join('')}
+  <div class="gapc" data-s="3" data-on="3" style="margin-top:auto"><b style="font-size:24px">專利種類：改善「方法」與「系統」→ 申請發明專利</b><span style="font-size:20px">新型只保護形狀、構造，不能保護方法；本案同時申請系統（請求項 1）與方法（請求項 7）。</span></div>`,
   steps: [
     { say: '創新點一：量橫樑上部和立柱下段的溫差，再設啟動、停止兩個門檻，避免閥門頻繁切換。', set: { ...DEV }, hot: ['sens*', 'sig'], ...CAM.sens, lab: ['s21', 's22'] },
     { say: '創新點二，也是最核心的：上下水冷板分開調整流量，讓上下溫度趨於一致。', set: { ...DEV, qU: 1, qL: .4, dT: .45 }, hot: ['plate*'], ...CAM.d, lab: ['zU', 'zL'] },
@@ -1038,23 +1033,21 @@ const DECK = {
   ] },
 
 /* ---------- 10 模擬驗證 ---------- */
-{ st: 5, kick: '05 創新與驗證｜模擬驗證', title: '模擬驗證：找出最有效的冷卻位置', scene: 'gantry', param: P_TEMP,
-  content: `${pt(0, '論文用 COMSOL 模擬', '地面 22 °C、每升高 100 cm 加 1 °C，以 22 °C 的貼板代替水路，比較 12 個點位的 30 種組合，以 <i class="pm">X 方向位移最接近 0</i> 為最佳。', '0')}
-  <table class="tb" data-s="0" style="font-size:19.5px">
-    <tr><th>組別</th><th>點位</th><th>X 位移（mm）</th><th>溫度範圍（°C）</th><th>本案用途</th></tr>
-    <tr><td>第 1 組</td><td class="n">1 + 8</td><td class="n">−1.23E-05</td><td class="n">23.0–23.5</td><td>—</td></tr>
-    <tr data-on="1,3"><td>第 8 組</td><td class="n">9 + 11</td><td class="n">−1.08E-05</td><td class="n">22.9–23.3</td><td>上部模組位置</td></tr>
-    <tr data-on="2-3"><td>第 23 組</td><td class="n">1 + 5</td><td class="n">−2.02E-06</td><td class="n">23.0–23.6</td><td>下部模組位置</td></tr>
+{ st: 5, kick: '05 創新與驗證｜模擬驗證', title: '模擬驗證：冷卻點位與溫度分布', scene: 'gantry', param: P_TEMP,
+  content: `${pt(0, '論文用 COMSOL 模擬', '地面 22 °C、每升高 100 cm 加 1 °C；以 22 °C 貼板代替水路，比較 12 個點位的 30 種組合。', '0')}
+  <table class="tb" data-s="0" style="font-size:24px">
+    <tr><th>組別</th><th>點位</th><th>位置</th><th>本案用途</th></tr>
+    <tr data-on="1,3"><td>第 8 組</td><td class="n">9 + 11</td><td>橫樑正面、頂面</td><td>上部模組</td></tr>
+    <tr data-on="2-3"><td>第 23 組</td><td class="n">1 + 5</td><td>兩立柱正面</td><td>下部模組</td></tr>
   </table>
-  <div class="gapc" data-s="2"><b style="font-size:22px">本案採用：第 8 組＋第 23 組</b><span style="font-size:18.5px">上部模組裝在橫樑正面與頂面（9、11），下部模組裝在兩立柱正面（1、5）。</span></div>
-  <div class="note" style="margin-top:auto">來源：CSME2025 論文與研討會簡報 B15-004（模擬設定、X 位移長條圖、溫度圖）</div>`,
+  <div class="note" style="margin-top:auto">來源：CSME2025 論文與研討會簡報 B15-004</div>`,
   steps: [
     { say: '模擬條件：地面 22 °C、每升高 100 公分加 1 °C，用 22 °C 貼板代替水路，比較 30 種組合。', set: { field: 1, air: 1 }, cam: [12, -54, 16], tgt: [0, 0, 12.5], lab: ['air0', 'air1', 'air2'] },
-    { say: '第 8 組是橫樑正面和頂面的 9、11 號點位，效果好，當作上部模組的位置。', set: { field: 1, dev: 1, pts: 1 }, focus: ['beam', 'colL', 'colR', 'ram', 'bed', 'plateFront', 'plateTop', 'pts'], ...CAM.top, lab: ['p9', 'p11'] },
-    { say: '第 23 組是兩支立柱正面的 1、5 號點位，X 位移最接近 0，當作下部模組的位置。', set: { field: 1, dev: 1, pts: 1 }, focus: ['beam', 'colL', 'colR', 'ram', 'bed', 'plateL', 'plateR', 'pts'], ...CAM.g, lab: ['p1', 'p5'] },
+    { say: '第 8 組是橫樑正面和頂面的 9、11 號點位，當作上部模組的位置。', set: { field: 1, dev: 1, pts: 1 }, focus: ['beam', 'colL', 'colR', 'ram', 'bed', 'plateFront', 'plateTop', 'pts'], ...CAM.top, lab: ['p9', 'p11'] },
+    { say: '第 23 組是兩支立柱正面的 1、5 號點位，當作下部模組的位置。', set: { field: 1, dev: 1, pts: 1 }, focus: ['beam', 'colL', 'colR', 'ram', 'bed', 'plateL', 'plateR', 'pts'], ...CAM.g, lab: ['p1', 'p5'] },
     { say: '但溫度圖顯示，貼板之後上下還差約 0.4 到 0.6 °C，所以本案再加上溫差控制。', set: { field: 1, dev: 1, dT: .85 }, ...CAM.df, lab: ['hot', 'cold'],
       c: `<div class="row grow" style="gap:18px" data-s="3">${fig(IMG.g8, '<b>第 8 組</b>溫度圖（9 + 11）：22.9–23.3 °C')}${fig(IMG.g23, '<b>第 23 組</b>溫度圖（1 + 5）：23.0–23.6 °C')}</div>
-      <div class="warn" data-s="3"><b>貼板後上下仍差約 0.4–0.6 °C</b>（溫度範圍取自色階最低到最高值）→ 只靠固定貼板不夠，所以本案再加上溫差控制。</div>
+      <div class="warn" data-s="3"><b>貼板後上下仍差約 0.4–0.6 °C</b> → 只靠固定貼板不夠，本案再加上溫差控制。</div>
       <div class="note">來源：CSME2025 論文與研討會簡報 B15-004</div>` },
   ] },
 
@@ -1070,7 +1063,7 @@ const DECK = {
     <p data-on="4">其中，<span class="hl">當該溫差 ΔT 大於或等於一啟動門檻時，該控制單元加大該上部溫控模組之冷卻量，並調整該下部溫控模組</span>，使該橫樑與該立柱之溫度趨於一致，直到該溫差 ΔT 小於或等於一停止門檻，且<u>該停止門檻小於該啟動門檻</u>。</p>
   </div>
   <div class="anat" data-s="5"><i>前言</i>一種…，包含 → <i>元件</i>逐項列出 → <i class="a">特徵</i>「其中」之後＝和先前技術不同處</div>
-  <div class="note" data-s="5">「溫控模組」是上位用語，以水冷板為實施例，保護範圍不限於水冷板。（本組撰寫之請求項草稿）</div>`,
+  <div class="warn" data-s="5">「溫控模組」是上位用語：以水冷板為實施例，保護範圍不限於水冷板。</div>`,
   steps: [
     { say: '獨立項決定保護範圍有多大。第一段是前言：一種龍門加工機之溫差式均溫系統。', set: { field: 1, dev: 1 }, focus: ['beam', 'colL', 'colR', 'ram', 'bed'], ...CAM.g, lab: ['l11', 'l12'] },
     { say: '接著逐項列出元件：第一溫度感測器在橫樑上部，第二溫度感測器在立柱下段。', set: { field: 1, dev: 1 }, hot: ['sens*'], ...CAM.sens, lab: ['s21', 's22'] },
@@ -1084,7 +1077,7 @@ const DECK = {
 { st: 6, kick: '06 申請專利範圍｜附屬項', title: '附屬項與方法項',
   content: `<div class="row grow" style="gap:22px">
   <div class="claim" style="flex:1.55;gap:6px">
-    <div class="blk" data-s="0"><h4>附屬項（依附請求項 1）</h4><div class="note">格式：「如請求項 1 所述之系統，其中……」</div></div>
+    <div class="blk" data-s="0"><h4>附屬項（依附請求項 1）</h4></div>
     ${[['2', '上部溫控模組設於橫樑正面及上表面（點位 9、11），下部溫控模組設於二立柱正面（點位 1、5）。', 0],
        ['3', '啟動門檻為 0.2～0.4 °C，停止門檻為 0.05～0.15 °C。', 1],
        ['4', '溫控模組為內含水路（33）的水冷板，冷卻水溫度為 21～23 °C。', 2],
@@ -1096,9 +1089,7 @@ const DECK = {
     <div class="blk"><h4>方法項</h4></div>
     <div class="dep on" style="grid-template-columns:1fr;font-weight:700">7. 一種龍門加工機之均溫方法，包含：</div>
     ${['(a) 量測橫樑上部溫度 T上 與立柱下段溫度 T下；', '(b) 計算溫差 ΔT = T上 − T下；', '(c) ΔT ≥ 啟動門檻時，加大上部冷卻並調整下部溫控模組；', '(d) ΔT ≤ 停止門檻時，維持基本冷卻量；', '(e) 重複步驟 (a)～(d)。'].map(t => `<div class="mstep">${t}</div>`).join('')}
-    <div class="note" style="margin-top:auto">對應第 8 頁的控制流程 S1～S6</div>
-  </div></div>
-  <div class="note" data-s="0">本組撰寫之請求項草稿；數值範圍見下一頁</div>`,
+  </div></div>`,
   steps: [
     { say: '附屬項再加限定條件，獨立項被推翻時還能撐住；請求項 2 限定模組在 9、11 和 1、5 號點位。' },
     { say: '請求項 3 限定兩個門檻的範圍：啟動 0.2 到 0.4 °C，停止 0.05 到 0.15 °C。' },
@@ -1108,44 +1099,38 @@ const DECK = {
 
 /* ---------- 13 保護參數 ---------- */
 { st: 6, kick: '06 申請專利範圍｜保護參數', title: '保護參數與範圍',
-  content: `<div class="warn" style="padding:8px 14px">標示 <span class="chip a">建議值</span> 的範圍是本組的設計值，需用 COMSOL 補做模擬確認後再定案。</div>
-  <table class="tb tight" style="font-size:19px">
-    <tr><th style="width:17%">白板參數</th><th style="width:20%">本發明參數</th><th style="width:24%">範圍</th><th>依據</th></tr>
-    ${[['溫度 Temp', '啟動門檻 ΔT<sub>on</sub>', '0.2～0.4 °C', 'a', '低於貼板後的 0.4–0.6 °C 才會啟動', 0, 1],
-       ['溫度 Temp', '停止門檻 ΔT<sub>off</sub>', '0.05～0.15 °C', 'a', '需小於啟動門檻', 0, 0],
-       ['溫度 Temp', '冷卻水溫度', '21～23 °C', 'n', '論文貼板溫度設定 22 °C', 0, 1],
-       ['壓力 Pressure', '供水壓力／流量', '0.1～0.3 MPa／1～5 L/min', 'a', '待驗證', 1, 0],
-       ['比例 Ratio', '上部：下部流量比', '1 : 0.5～1 : 1', 'a', '上部較熱，給較多冷卻', 1, 0],
-       ['時間 Time', '控制週期', '5～30 秒', 'a', '待驗證', 1, 0],
-       ['材料 Materials', '結構／水冷板', 'AISI 4340／鋁合金或銅', 'n', '論文設定／導熱較佳', 2, 1],
-       ['製程 Process', '均溫方法', '步驟 (a)～(e)', '', '請求項 7', 2, 0],
-       ['模型 Model', '控制模型', '雙門檻遲滯、比例調流量', '', '流程圖 S3–S5；比例係數待驗證', 2, 0]]
-      .map(([a, b, r, k, t, s, paper]) => `<tr data-s="${s}" data-on="${s}${paper ? ',3' : ''}"><td>${a}</td><td>${b}</td><td class="n">${r}</td><td>${k === 'a' ? '<span class="chip a">建議值</span>' : k === 'n' ? '<span class="chip n">論文</span>' : ''}${t}</td></tr>`).join('')}
-  </table>
-  <div class="note" style="margin-top:auto">來源：CSME2025 論文與研討會簡報 B15-004；本組設計值</div>`,
+  content: `<table class="tb">
+    <tr><th style="width:26%">白板參數</th><th style="width:34%">本發明參數</th><th>範圍</th></tr>
+    ${[['溫度 Temp', '啟動門檻 ΔT<sub>on</sub>', '0.2～0.4 °C', 0],
+       ['溫度 Temp', '停止門檻 ΔT<sub>off</sub>', '0.05～0.15 °C', 0],
+       ['溫度 Temp', '冷卻水溫度', '21～23 °C', 0],
+       ['壓力 Pressure', '供水壓力／流量', '0.1～0.3 MPa／1～5 L/min', 1],
+       ['比例 Ratio', '上部：下部流量比', '1 : 0.5～1 : 1', 1],
+       ['時間 Time', '控制週期', '5～30 秒', 1],
+       ['材料 Materials', '結構／水冷板', 'AISI 4340／鋁合金或銅', 2],
+       ['製程 Process', '均溫方法', '步驟 (a)～(e)（請求項 7）', 2],
+       ['模型 Model', '控制模型', '雙門檻遲滯、比例調流量', 2]]
+      .map(([a, b, r, s]) => `<tr data-s="${s}" data-on="${s}"><td>${a}</td><td>${b}</td><td class="n">${r}</td></tr>`).join('')}
+  </table>`,
   steps: [
     { say: '溫度有三個：啟動門檻 0.2 到 0.4 °C、停止門檻 0.05 到 0.15 °C、冷卻水溫 21 到 23 °C。' },
     { say: '壓力 0.1 到 0.3 MPa、流量每分鐘 1 到 5 公升；還有上下流量比和 5 到 30 秒的控制週期。' },
     { say: '材料是 AISI 4340 結構和鋁合金或銅水冷板；製程對應請求項 7，模型是雙門檻遲滯。' },
-    { say: '有論文依據的是水溫、結構材料和啟動門檻的上限；其他是設計值，之後用 COMSOL 驗證。' },
   ] },
 
 /* ---------- 14 預期功效 ---------- */
-{ st: 7, kick: '07 預期功效', title: '預期功效：跟市面做法比', scene: 'gantry', sopt: { state: true },
-  param: `<div class="tgrad"><span>下冷</span><i></i><span>上熱</span></div><div style="margin-top:8px">按模型右下「控制前／控制後」切換。<b>控制後是預期效果的示意</b>，溫差控制的實際改善率仍待模擬驗證；變形量大幅放大。</div>`,
+{ st: 7, kick: '07 預期功效', title: '預期功效：跟市面做法比', scene: 'gantry', param: P_SYS,
   content: `<div class="blk"><h4>預期功效</h4><div class="eff">
-    ${['縮小上下溫差，減少龍門傾斜造成的加工誤差', '溫差超過門檻才加大冷卻，減少冷卻機不必要的運轉', '依模擬的最佳點位配置，只需兩組模組、兩個感測器', '水冷板貼在結構表面，不必改造鑄件內部']
+    ${['縮小上下溫差，減少龍門傾斜造成的加工誤差', '溫差超過門檻才加大冷卻，減少冷卻機不必要的運轉', '依模擬選定點位，只需兩組模組、兩個感測器', '水冷板貼在結構表面，不必改造鑄件內部']
       .map((t, i) => `<div data-s="${i}" data-on="${i}"><i>✓</i><span>${t}</span></div>`).join('')}</div></div>
   <div class="mkt" data-s="4"><h4>跟市面做法比</h4>
-    ${['不必整間恆溫，只控結構的上下溫差', '直接減少傾斜，也能和熱補償軟體並用', '補上冷卻機沒處理的環境上下溫差', '外貼即可，舊機台也能加裝'].map((t, i) => `<div><i>${i + 1}</i><span>${t}</span></div>`).join('')}</div>
-  <div class="warn" data-s="5">預期功效為本組依模擬結果推估；目前只有固定貼板的模擬，溫差控制的效果與改善率仍待模擬驗證。</div>`,
+    ${['不必整間恆溫，只控結構的上下溫差', '直接減少傾斜，也能和熱補償軟體並用', '補上冷卻機沒處理的環境上下溫差', '外貼即可，舊機台也能加裝'].map((t, i) => `<div><i>${i + 1}</i><span>${t}</span></div>`).join('')}</div>`,
   steps: [
-    { say: '第一，縮小上下溫差，減少龍門傾斜造成的加工誤差。模型右下可以切換控制前、控制後。', set: { ...DEV, state: 'before' }, ...CAM.gf, lab: ['hot', 'cold'] },
-    { say: '第二，溫差超過門檻才加大冷卻，減少冷卻機不必要的運轉。', set: { ...DEV, state: 'after' }, ...CAM.d },
-    { say: '第三，依模擬的最佳點位，只需要兩組模組、兩支感測器。', set: { ...DEV, state: 'after', pts: 1 }, hot: ['plate*', 'sens*'], ...CAM.g, lab: ['p9', 'p11', 'p1', 'p5'] },
-    { say: '第四，水冷板貼在結構表面，不必改造鑄件。', set: { ...DEV, state: 'after' }, hot: ['plate*'], ...CAM.colL, lab: ['mat'] },
-    { say: '跟市面比：不必整間恆溫、能和熱補償並用、補上冷卻機沒處理的溫差、舊機台也能加裝。', set: { ...DEV, state: 'after' }, ...CAM.d, spin: true },
-    { say: '也要誠實說明：目前只有固定貼板的模擬，溫差控制的效果和改善率還需要驗證。', set: { ...DEV, state: 'after' }, ...CAM.d },
+    { say: '第一，縮小上下溫差，減少龍門傾斜造成的加工誤差。', set: { ...DEV }, ...CAM.gf, lab: ['hot', 'cold'] },
+    { say: '第二，溫差超過門檻才加大冷卻，減少冷卻機不必要的運轉。', set: { ...DEV, qU: .6, qL: .4 }, ...CAM.d },
+    { say: '第三，依模擬選定的點位，只需要兩組模組、兩支感測器。', set: { ...DEV, pts: 1, qU: .6, qL: .4 }, hot: ['plate*', 'sens*'], ...CAM.g, lab: ['p9', 'p11', 'p1', 'p5'] },
+    { say: '第四，水冷板貼在結構表面，不必改造鑄件。', set: { ...DEV, qU: .6, qL: .4 }, hot: ['plate*'], ...CAM.colL, lab: ['mat'] },
+    { say: '跟市面比：不必整間恆溫、能和熱補償並用、補上冷卻機沒處理的溫差、舊機台也能加裝。', set: { ...DEV, qU: .6, qL: .4 }, ...CAM.d, spin: true },
   ] },
 
 /* ---------- 15 結語 ---------- */
@@ -1154,14 +1139,14 @@ const DECK = {
   <h1 style="font-size:60px">讓龍門<br>不再<em>上熱下冷</em></h1>
   <div class="s">依上下溫差分區調整的龍門加工機均溫系統</div>
   <div class="recap"><div><i>創新性</i>依上下溫差分區調整，加上啟動／停止雙門檻</div><div><i>解決的痛點</i>龍門上熱下冷造成傾斜，精度難守</div><div><i>權利範圍</i>「溫控模組」上位的獨立項，加上水冷板附屬項與各類參數</div></div>
-  <div class="a" style="font-size:30px;font-weight:900;color:var(--accent);margin-top:34px">謝謝聆聽・歡迎提問</div></div>`,
+  <div class="a" style="font-size:30px;font-weight:900;color:var(--accent);margin-top:24px">謝謝聆聽・歡迎提問</div></div>`,
   steps: [{ set: { ...DEV, dT: .12, qU: .6, qL: .4 }, cam: [32, -70, 30], tgt: [3.5, 0, 11], spin: true }] },
 
   ],
 };
 
 /* 講者備註（由原 pptx 抽出；第 2 頁加了網頁版開場問題） */
-const NOTES = [{"slide": 1, "secs": 50, "script": "各位老師、同學好，我們是四智四丙的龔孟謙、周大凱、鄭楷諺、陳宣佑。\n我們這組的期末專利題目是「龍門加工機之溫差式均溫系統及其方法」。先解釋一下題目：「溫差式」是說我們用龍門上下的溫度差來做控制；「系統及其方法」代表我們同時保護裝置本身和控制方法，所以申請的是發明專利。\n右邊這張圖就是我們要解決的問題：龍門加工機上面熱、下面冷。接下來先說明我們為什麼選這個題目。", "qa": ["題材來源？→ 屬白板第②種「研討會」，來自本組 CSME2025 論文 B15-004。", "為什麼申請發明，不申請新型？→ 要保護控制方法和參數範圍，新型只保護形狀、構造，不能保護方法；新型不做實質審查、約 3–6 個月有結果，發明要實質審查、約 1–3 年（11/17 板書）。", "論文已經公開，還有新穎性嗎？→ 發明專利在自己公開後 12 個月內申請，可主張優惠期；論文 2025/12/5 公開，期限約到 2026/12/5。"], "memo": ["發明人學號：3B261084 龔孟謙、3B261086 周大凱、3B261117 鄭楷諺、3B261097 陳宣佑。發明專利寫「發明人」，新型寫「創作人」，設計寫「設計人」。"]}, {"slide": 2, "secs": 105, "script": "先看一個數字：工具機的加工誤差，大約有幾成來自熱變位？答案是 D，大約四到七成。\n為什麼選這個題目？有三個原因。\n第一，熱變位是工具機最大的誤差來源。文獻統計，加工誤差大約有四到七成來自熱變位；鋼材每一公尺、每升高一度，就會伸長大約 0.01 毫米。龍門加工機的結構動輒好幾公尺，只要一兩度的溫差，就會有幾十微米的變形。\n第二，龍門加工機很高，廠房越高的地方越熱。橫樑熱、立柱下段冷，整座龍門就會往一邊傾斜，就像左邊這張圖，加工精度很難守在 0.02 毫米以內。\n第三，這個題目延續我們在 CSME2025 研討會發表的研究。我們已經用 COMSOL 比較了 30 組冷卻點位，找出最有效的位置；這次再加上控制方法，整理成一件發明專利。依照規則單的分類，屬於 E 類「現有機械的改善方式」。\n下一頁，我們先看市面上現在怎麼解決熱變位。", "qa": [], "memo": []}, {"slide": 3, "secs": 95, "script": "目前業界處理熱變位，大致有四種做法。\n做法一是恆溫廠房，整間廠房控溫。效果好，但建置和電費都很高，大型龍門的廠房很難做到。\n做法二是 CNC 熱補償軟體，例如 Okuma 的 TAS-C，用溫度感測器加上軸的位置資料預測變形，再讓刀具反向補償。問題是結構本身還是在變形，而傾斜這種變形很難靠補償修正；三菱重工推出龍門機時也提到，立柱的傾斜和收縮是補正功能修正不了的。\n做法三是冷卻機，冷卻的是主軸或切削液，處理的是加工產生的熱，不是環境造成的上下溫差。\n做法四是在鑄件裡面做流道、循環溫控液體。效果不錯，但要改鑄件，舊機台沒辦法加裝。\n所以這四種做法有一個共同缺口：沒有一種是依照龍門上下的溫差，分別調整橫樑和立柱的冷卻。這就是我們的切入點：外貼水冷板，加上上下溫差控制，直接讓結構均溫，而且可以和熱補償軟體一起使用。", "qa": ["市售龍門機有沒有處理立柱變形的？→ 有。三菱（現 Nidec）MVR 系列從 2014 年的 MVR-Eχ 起標配「熱穩定立柱」，在立柱內封入溫度控制介質，再加上橫樑隔熱，官方數據是 X、Z 軸直角度變化每 500 mm 在 6 μm 以內。差異：它是出廠就做在立柱裡，官方資料沒提到依溫差控制，也不能加裝到舊機台；本案是主動依溫差調整、外貼可加裝。", "Mazak、FANUC 呢？→ Mazak 依主軸轉速和機台溫度抑制刀尖位置變化，FANUC 用多支溫度感測器以 AI 建立熱變位模型。兩者本質上都屬於做法二：補償刀尖位置，不是讓結構不變形，可以和本案並用。"], "memo": []}, {"slide": 4, "secs": 105, "script": "接下來是先前技術，也就是專利說明書一定要寫的「習知技術」。我們找了五件最相關的前案。\n最接近的是 EP 4011545。它在橫樑裡設冷卻迴路，量單一點的溫度，高於上限就開閥、低於下限就關閥；但它只看單點溫度，也不分上下區域調整。\n第二件 US 6,923,603 要特別注意：它的實施例已經用立柱上下的溫差來開關泵浦，所以「用上下溫差控制」這件事本身不是新的。但它只有立柱裡一條迴路、一台泵浦整體開關，上下沒辦法分別調整，也沒有停止門檻。\n另外，US 5,582,237 用可貼附的熱交換袋，需要加熱器和管路；US 6,675,549 是送同溫空氣，讓立柱前後同溫，處理的是前後溫差；中興大學的碩士論文是在橫樑裝冷卻水塊，控溫位置只在橫樑。\n最後補充台灣前案：我們用 Google Patents 查了國別 TW，去重後 9 件逐件看過；最接近的是東芝 TWI566878B，以及兩件用溫差控制冷卻機的專利，但都不是依結構上下溫差分區調整，結論和國外前案一致。\n下一頁，我們把這五件前案和本案放在一起逐項比較。", "qa": [], "memo": ["中興碩論目前只讀到摘要，控制方式待讀全文確認。", "台灣前案已用 Google Patents（國別 TW，2026-11-26）查過 9 件：TWI566878B 東芝（柱與樑內部水槽）、TWI618597B（依加工液與機體溫差啟停冷卻機）、TWI777382B 工研院（主軸送風，避免壓縮機反覆開關）、TW201700213A 中興（主軸支撐外貼溫控片）、TWI334809B（工件夾具恆溫）、TWI718287B Disco（定溫水）、TWI814955B 星精密（控制盤散熱）、TW320588B 日立精機（熱變位補償）、TW498011B 宮野（籠式機架通溫控液）。智慧局 GPSS 尚未檢索，正式申請前建議再查一次。"]}, {"slide": 5, "secs": 90, "script": "這頁回答最重要的問題：本案跟既有專利差在哪？我們挑了五個特徵逐一比較。\n第一，量的是不是上下溫差：除了本案，只有 US 6,923,603 也是，但它只量立柱的上下兩點；本案量的是橫樑上部對立柱下段。\n第二，有沒有同時顧到橫樑和立柱：表上這五件前案都只顧其中一個；另外查到東芝的 US 9,511,465 兩者都冷卻，但它不量溫度、也不分區。\n第三，上部和下部能不能分別調整：US 6,923,603 是一條迴路整體開關；US 5,582,237 雖然可以分處冷卻或加熱，但依據的是流體溫度，不是結構的溫差。\n第四，有沒有啟動、停止兩個門檻：EP 4011545 有上下限，但用的是單點溫度；US 6,923,603 是依溫差分段運轉，沒有停止門檻。\n第五，能不能外貼、加裝到舊機台：前案只有 US 5,582,237 做得到。\n結論是：這五件前案沒有一件同時具備這五項，本案的新穎性就在這個組合。", "qa": ["有沒有前案也同時顧橫樑和立柱？→ 有：東芝機械 US 9,511,465（台灣同族 TWI566878B），雙柱龍門的立柱和橫樑內部做成互通的水槽，裝固定溫度的冷卻水。差異：它只有水位感測器，沒有量溫度，不依溫差控制、也不分區調整；水槽做在鑄件內部，舊機台不能加裝；而且它是做光學模具的小型超精密機，不是一般大型龍門機。所以本案「溫差量測＋分區調整＋雙門檻＋外貼」的組合仍然成立。", "中興碩論只讀到摘要，未揭露的項目標「－」。"], "memo": ["網頁版：點矩陣任一格會跳出原文出處和摘要，被追問時可以直接點給老師看。"]}, {"slide": 6, "secs": 75, "script": "接下來說明我們從哪裡突破。規則單列了六類改善方法，本案用到其中五類。\n材料：水冷板用鋁合金或銅，和結構之間加導熱膏或導熱墊，降低接觸熱阻。\n機械結構：在橫樑正面、上表面和兩支立柱正面外貼水冷板，不需要改造鑄件。\n設計與電子電機運作方式：控制單元讀兩支溫度感測器，依照溫差和兩個門檻，用比例閥分別調整上下的流量。\n技術整合與調整：把 COMSOL 模擬選位、溫度感測、水冷和控制整合成一套，先用模擬選點，再上實機。\n參數改變：包括水溫、門檻、壓力和控制週期，後面會詳細說明。\n唯一不涉及的是製程改善，因為我們改的是機台本身，不是加工製程。接下來兩頁看這套系統怎麼組成、怎麼運作。", "qa": [], "memo": []}, {"slide": 7, "secs": 70, "script": "這頁是系統構成，對應專利申請書的「圖式」和「符號說明」。專利圖會用數字標示每個元件，這些數字要和請求項、說明書一致。\n11 是立柱，12 是橫樑。21 是第一溫度感測器，裝在橫樑上部；22 是第二溫度感測器，裝在立柱下段。31 是上部溫控模組，裝在橫樑的 9、11 號點位；32 是下部溫控模組，裝在兩支立柱的 1、5 號點位。\n運作方式是：兩支感測器把上、下溫度送到控制單元 40；控制單元算出溫差後，透過冷卻水供應單元 50 的比例閥，分別調整流到上部和下部模組的水量。藍色實線是水路 33，虛線是訊號線。本案的溫控模組以水冷板作為實施例。", "qa": [], "memo": []}, {"slide": 8, "secs": 65, "script": "這是控制流程，也就是方法項請求項 7 的步驟。\nS1，量測橫樑上部和立柱下段的溫度；S2，計算溫差 ΔT。S3，判斷溫差有沒有達到啟動門檻：沒有的話，就直接回到 S1 繼續量測。\n如果達到了，就到 S4，加大上部冷卻，同時依溫差比例調整下部模組。接著 S5，重新量測，看溫差有沒有降到停止門檻以下：還沒有，就回到 S4 繼續調整；降到了，就到 S6 恢復基本供水，再回到 S1 持續監測。\n這裡用兩個不同的門檻，例如啟動 0.3 度、停止 0.1 度，是為了避免溫差在門檻附近時，閥門一直開開關關，這叫做「遲滯控制」。", "qa": [], "memo": []}, {"slide": 9, "secs": 80, "script": "整理一下，本發明有三個創新點。\n第一，溫差加雙門檻控制。我們量的是橫樑上部和立柱下段的溫差，並且設啟動、停止兩個門檻，避免閥門頻繁切換。對照前案，US 6,923,603 只量立柱上下，也沒有停止門檻。\n第二，上下分區調整，這是本案最核心的一點。上部和下部的水冷板分開調整流量，讓上下溫度趨於一致，而不是整台一起降溫；表上的前案沒有一件是依上下溫差，分別調整上部和下部。\n第三，依模擬結果用最少的佈點。根據 COMSOL 比較 30 組點位的結果配置模組，只需要兩組模組、兩支感測器，不必在實機上一片一片貼片測試。\n最後，因為本案改善的是方法和系統，所以申請發明專利；新型專利只保護形狀和構造，不能保護方法。", "qa": ["US 5,582,237 也讓溫度均勻，差在哪？→ 它用加熱後的流體讓溫度分布均勻，依據的是流體溫度，沒有用結構的上下溫差來控制，也沒有分上下區調整。"], "memo": []}, {"slide": 10, "secs": 65, "script": "這頁是本案的數據基礎，來自我們的 CSME2025 論文。\n模擬條件是：地面 22 度，每升高 100 公分加 1 度，用 22 度的貼板代替水路；把龍門分成 12 個點位，比較 30 種組合。因為 Y、Z 方向的變動很小，所以用 X 方向位移最接近 0 當作判斷標準。\n結果是第 8 組，也就是橫樑正面和頂面，以及第 23 組，兩支立柱正面，效果最好。所以本案把第 8 組當作上部模組的位置，第 23 組當作下部模組的位置。\n但從右邊的溫度圖可以看到，貼板之後上下還是差了大約 0.4 到 0.6 度。只靠固定貼板不夠，這就是本案再加上溫差控制的原因。", "qa": [], "memo": ["X 位移取自研討會簡報；論文表一、表二的第 1、6、8、23 組數值和簡報差 10 倍以上，報告前請用原始 COMSOL 資料確認。", "若被問為什麼不選 X 位移絕對值更小的第 13、20、28 組，要能說明選組時除了 X 位移還考慮了什麼（例如上下溫差），請依你們實際的選組理由準備。"]}, {"slide": 11, "secs": 85, "script": "接下來是權利範圍的核心：獨立項，請求項 1。獨立項決定保護範圍有多大，所以要寫得越上位、涵蓋越廣越好。\n寫法分三段。前言說明這是什麼：「一種龍門加工機之溫差式均溫系統」。接著逐項列出元件：兩支溫度感測器、上部和下部溫控模組，以及控制單元。最後「其中」之後寫特徵，也就是和先前技術不同的地方：溫差達到啟動門檻時，控制單元加大上部冷卻、調整下部模組，直到溫差降到停止門檻，而且停止門檻小於啟動門檻。\n這裡有兩個用字是刻意的。第一，我們寫「溫控模組」而不寫「水冷板」，這樣別人改用其他控溫方式，也會落入保護範圍。第二，「分別控制」上下模組，以及「停止門檻小於啟動門檻」這兩句，是為了和 US 6,923,603 一條迴路、整體開關的做法劃清界線。", "qa": [], "memo": []}, {"slide": 12, "secs": 55, "script": "附屬項是在獨立項之外再加限定條件。範圍比較窄，但比較不容易被前案推翻；如果審查時獨立項被認為沒有新穎性，附屬項還能撐住，就像多層防線。\n請求項 2 限定模組的位置，也就是模擬找出的 9、11 和 1、5 號點位；第 3 項限定兩個門檻的範圍；第 4、5、6 項把水冷板的水溫、流量、壓力和材質寫清楚。\n右邊的請求項 7 是方法項，保護的是「怎麼做」：量測、算溫差、達到啟動門檻就調整、降到停止門檻就維持基本冷卻，然後重複，對應前面的流程圖。", "qa": [], "memo": []}, {"slide": 13, "secs": 75, "script": "這頁把白板上老師列的參數，逐一對應到本案。\n溫度有三個：啟動門檻 0.2 到 0.4 度、停止門檻 0.05 到 0.15 度、冷卻水溫 21 到 23 度。壓力是 0.1 到 0.3 MPa，流量每分鐘 1 到 5 公升。比例是上部對下部的流量比。時間是 5 到 30 秒的控制週期。材料是結構用的 AISI 4340，以及鋁合金或銅的水冷板。製程對應請求項 7 的方法步驟；模型是雙門檻遲滯，加上依溫差比例調整流量的控制模型。\n要老實說明的是：有論文依據的是冷卻水溫、結構材料，以及啟動門檻的上限。貼板後上下還差 0.4 到 0.6 度，門檻要比它低，控制才會啟動。其他是我們的設計值，之後要用 COMSOL 模擬驗證。", "qa": ["範圍怎麼來的？→ 專利的數值範圍要有實施例支持；冷卻水溫和材料來自論文，其餘是設計值，下一步用 COMSOL 跑出數值。", "「Model」如果老師指的是模擬模型，就是論文的 COMSOL 模型。"], "memo": []}, {"slide": 14, "secs": 70, "script": "最後整理預期功效。左邊是本案本身的好處：第一，縮小上下溫差，減少龍門傾斜造成的加工誤差；第二，溫差超過門檻才加大冷卻，減少冷卻機不必要的運轉；第三，依模擬的最佳點位，只需要兩組模組、兩支感測器；第四，水冷板貼在結構表面，不必改造鑄件。\n右邊對照前面四種市面做法：跟恆溫廠房比，不必整間控溫；跟熱補償軟體比，我們直接減少傾斜，也能和補償一起用；跟冷卻機比，我們補上它沒處理的環境上下溫差；跟結構內流道比，外貼就好，舊機台也能加裝。\n也要誠實說明限制：目前只有固定貼板的模擬，溫差控制的效果和改善率，還需要模擬驗證。", "qa": [], "memo": ["還缺三樣數據：不加貼板的基準位移（才能算改善率）、加入溫差控制後的模擬、門檻與流量等參數的驗證。"]}, {"slide": 15, "secs": 45, "script": "總結一下，本案要讓龍門不再上熱下冷。我們用橫樑和立柱的上下溫差作為依據，分區調整溫控模組，再用兩個門檻避免頻繁切換。\n回到白板的三個要求：創新性是依上下溫差分區調整；解決的痛點是龍門上熱下冷造成傾斜；權利範圍是以「溫控模組」為上位用語的獨立項，加上水冷板的附屬項和各類參數。\n以上是我們的報告，謝謝聆聽，歡迎老師和同學提問。", "qa": ["US 6,923,603 也用上下溫差，差在哪？→ 它只量立柱上下兩點，立柱裡一條迴路、一台泵浦整體開關，也沒有停止門檻；本案量橫樑上部對立柱下段，橫樑和立柱上的溫控模組分別調整，並用啟動、停止兩個門檻避免頻繁切換。", "參數範圍怎麼來？→ 冷卻水溫與結構材料來自論文，其餘是設計值，將以 COMSOL 驗證。", "為什麼申請發明不申請新型？→ 新型只保護形狀、構造，不能保護方法，也不做實質審查；本案要保護控制方法和參數範圍，所以申請發明。", "要不要申請國外或 PCT？→ 台灣不是 PCT 會員，智慧局不受理 PCT 申請；可以先在台灣申請，再在 12 個月內主張優先權向其他國家申請（台灣是 WTO 會員，優先權會被承認）。PCT 只有申請案、沒有「PCT 專利」，最後還是要進入各國的國家階段審查。"], "memo": []}];
+const NOTES = [{"slide": 1, "secs": 50, "script": "各位老師、同學好，我們是四智四丙的龔孟謙、周大凱、鄭楷諺、陳宣佑。\n我們這組的期末專利題目是「龍門加工機之溫差式均溫系統及其方法」。先解釋一下題目：「溫差式」是說我們用龍門上下的溫度差來做控制；「系統及其方法」代表我們同時保護裝置本身和控制方法，所以申請的是發明專利。\n右邊這張圖就是我們要解決的問題：龍門加工機上面熱、下面冷。接下來先說明我們為什麼選這個題目。", "qa": ["題材來源？→ 屬白板第②種「研討會」，來自本組 CSME2025 論文 B15-004。", "為什麼申請發明，不申請新型？→ 要保護控制方法和參數範圍，新型只保護形狀、構造，不能保護方法；新型不做實質審查、約 3–6 個月有結果，發明要實質審查、約 1–3 年（11/17 板書）。", "論文已經公開，還有新穎性嗎？→ 發明專利在自己公開後 12 個月內申請，可主張優惠期；論文 2025/12/5 公開，期限約到 2026/12/5。"], "memo": ["發明人學號：3B261084 龔孟謙、3B261086 周大凱、3B261117 鄭楷諺、3B261097 陳宣佑。發明專利寫「發明人」，新型寫「創作人」，設計寫「設計人」。"]}, {"slide": 2, "secs": 95, "script": "先看一個數字：工具機的加工誤差，大約有幾成來自熱變位？答案是 D，大約四到七成。\n為什麼選這個題目？有三個原因。\n第一，熱變位是工具機最大的誤差來源。文獻統計，加工誤差大約有四到七成來自熱變位；鋼材每一公尺、每升高一度，就會伸長大約 0.01 毫米。龍門加工機的結構動輒好幾公尺，只要一兩度的溫差，就會有幾十微米的變形。\n第二，龍門加工機很高，廠房越高的地方越熱。橫樑熱、立柱下段冷，整座龍門就會往一邊傾斜，就像左邊這張圖，加工精度很難守在 0.02 毫米以內。\n第三，這個題目延續我們在 CSME2025 研討會發表的研究。我們已經用 COMSOL 比較了 30 組冷卻點位；這次再加上控制方法，整理成一件發明專利。依照規則單的分類，屬於 E 類「現有機械的改善方式」。\n下一頁，我們先看市面上現在怎麼解決熱變位。", "qa": [], "memo": []}, {"slide": 3, "secs": 95, "script": "目前業界處理熱變位，大致有四種做法。\n做法一是恆溫廠房，整間廠房控溫。效果好，但建置和電費都很高，大型龍門的廠房很難做到。\n做法二是 CNC 熱補償軟體，例如 Okuma 的 TAS-C，用溫度感測器加上軸的位置資料預測變形，再讓刀具反向補償。問題是結構本身還是在變形，而傾斜這種變形很難靠補償修正；三菱重工推出龍門機時也提到，立柱的傾斜和收縮是補正功能修正不了的。\n做法三是冷卻機，冷卻的是主軸或切削液，處理的是加工產生的熱，不是環境造成的上下溫差。\n做法四是在鑄件裡面做流道、循環溫控液體。效果不錯，但要改鑄件，舊機台沒辦法加裝。\n所以這四種做法有一個共同缺口：沒有一種是依照龍門上下的溫差，分別調整橫樑和立柱的冷卻。這就是我們的切入點：外貼水冷板，加上上下溫差控制，直接讓結構均溫，而且可以和熱補償軟體一起使用。", "qa": ["市售龍門機有沒有處理立柱變形的？→ 有。三菱（現 Nidec）MVR 系列從 2014 年的 MVR-Eχ 起標配「熱穩定立柱」，在立柱內封入溫度控制介質，再加上橫樑隔熱，官方數據是 X、Z 軸直角度變化每 500 mm 在 6 μm 以內。差異：它是出廠就做在立柱裡，官方資料沒提到依溫差控制，也不能加裝到舊機台；本案是主動依溫差調整、外貼可加裝。", "Mazak、FANUC 呢？→ Mazak 依主軸轉速和機台溫度抑制刀尖位置變化，FANUC 用多支溫度感測器以 AI 建立熱變位模型。兩者本質上都屬於做法二：補償刀尖位置，不是讓結構不變形，可以和本案並用。"], "memo": []}, {"slide": 4, "secs": 105, "script": "接下來是先前技術，也就是專利說明書一定要寫的「習知技術」。我們找了五件最相關的前案。\n最接近的是 EP 4011545。它在橫樑裡設冷卻迴路，量單一點的溫度，高於上限就開閥、低於下限就關閥；但它只看單點溫度，也不分上下區域調整。\n第二件 US 6,923,603 要特別注意：它的實施例已經用立柱上下的溫差來開關泵浦，所以「用上下溫差控制」這件事本身不是新的。但它只有立柱裡一條迴路、一台泵浦整體開關，上下沒辦法分別調整，也沒有停止門檻。\n另外，US 5,582,237 用可貼附的熱交換袋，需要加熱器和管路；US 6,675,549 是送同溫空氣，讓立柱前後同溫，處理的是前後溫差；中興大學的碩士論文是在橫樑裝冷卻水塊，控溫位置只在橫樑。\n最後補充台灣前案：我們用 Google Patents 查了國別 TW，去重後 9 件逐件看過；最接近的是東芝 TWI566878B，以及兩件用溫差控制冷卻機的專利，但都不是依結構上下溫差分區調整，結論和國外前案一致。\n下一頁，我們把這五件前案和本案放在一起逐項比較。", "qa": [], "memo": ["中興碩論目前只讀到摘要，控制方式待讀全文確認。", "台灣前案已用 Google Patents（國別 TW，2026-11-26）查過 9 件：TWI566878B 東芝（柱與樑內部水槽）、TWI618597B（依加工液與機體溫差啟停冷卻機）、TWI777382B 工研院（主軸送風，避免壓縮機反覆開關）、TW201700213A 中興（主軸支撐外貼溫控片）、TWI334809B（工件夾具恆溫）、TWI718287B Disco（定溫水）、TWI814955B 星精密（控制盤散熱）、TW320588B 日立精機（熱變位補償）、TW498011B 宮野（籠式機架通溫控液）。智慧局 GPSS 尚未檢索，正式申請前建議再查一次。"]}, {"slide": 5, "secs": 90, "script": "這頁回答最重要的問題：本案跟既有專利差在哪？我們挑了五個特徵逐一比較。\n第一，量的是不是上下溫差：除了本案，只有 US 6,923,603 也是，但它只量立柱的上下兩點；本案量的是橫樑上部對立柱下段。\n第二，有沒有同時顧到橫樑和立柱：表上這五件前案都只顧其中一個；另外查到東芝的 US 9,511,465 兩者都冷卻，但它不量溫度、也不分區。\n第三，上部和下部能不能分別調整：US 6,923,603 是一條迴路整體開關；US 5,582,237 雖然可以分處冷卻或加熱，但依據的是流體溫度，不是結構的溫差。\n第四，有沒有啟動、停止兩個門檻：EP 4011545 有上下限，但用的是單點溫度；US 6,923,603 是依溫差分段運轉，沒有停止門檻。\n第五，能不能外貼、加裝到舊機台：前案只有 US 5,582,237 做得到。\n結論是：這五件前案沒有一件同時具備這五項，本案的新穎性就在這個組合。", "qa": ["有沒有前案也同時顧橫樑和立柱？→ 有：東芝機械 US 9,511,465（台灣同族 TWI566878B），雙柱龍門的立柱和橫樑內部做成互通的水槽，裝固定溫度的冷卻水。差異：它只有水位感測器，沒有量溫度，不依溫差控制、也不分區調整；水槽做在鑄件內部，舊機台不能加裝；而且它是做光學模具的小型超精密機，不是一般大型龍門機。所以本案「溫差量測＋分區調整＋雙門檻＋外貼」的組合仍然成立。", "中興碩論只讀到摘要，未揭露的項目標「－」。"], "memo": ["網頁版：點矩陣任一格會跳出原文出處和摘要，被追問時可以直接點給老師看。"]}, {"slide": 6, "secs": 75, "script": "接下來說明我們從哪裡突破。規則單列了六類改善方法，本案用到其中五類。\n材料：水冷板用鋁合金或銅，和結構之間加導熱膏或導熱墊，降低接觸熱阻。\n機械結構：在橫樑正面、上表面和兩支立柱正面外貼水冷板，不需要改造鑄件。\n設計與電子電機運作方式：控制單元讀兩支溫度感測器，依照溫差和兩個門檻，用比例閥分別調整上下的流量。\n技術整合與調整：把 COMSOL 模擬選位、溫度感測、水冷和控制整合成一套，先用模擬選點，再上實機。\n參數改變：包括水溫、門檻、壓力和控制週期，後面會詳細說明。\n唯一不涉及的是製程改善，因為我們改的是機台本身，不是加工製程。接下來兩頁看這套系統怎麼組成、怎麼運作。", "qa": [], "memo": []}, {"slide": 7, "secs": 70, "script": "這頁是系統構成，對應專利申請書的「圖式」和「符號說明」。專利圖會用數字標示每個元件，這些數字要和請求項、說明書一致。\n11 是立柱，12 是橫樑。21 是第一溫度感測器，裝在橫樑上部；22 是第二溫度感測器，裝在立柱下段。31 是上部溫控模組，裝在橫樑的 9、11 號點位；32 是下部溫控模組，裝在兩支立柱的 1、5 號點位。\n運作方式是：兩支感測器把上、下溫度送到控制單元 40；控制單元算出溫差後，透過冷卻水供應單元 50 的比例閥，分別調整流到上部和下部模組的水量。藍色實線是水路 33，虛線是訊號線。本案的溫控模組以水冷板作為實施例。", "qa": [], "memo": []}, {"slide": 8, "secs": 65, "script": "這是控制流程，也就是方法項請求項 7 的步驟。\nS1，量測橫樑上部和立柱下段的溫度；S2，計算溫差 ΔT。S3，判斷溫差有沒有達到啟動門檻：沒有的話，就直接回到 S1 繼續量測。\n如果達到了，就到 S4，加大上部冷卻，同時依溫差比例調整下部模組。接著 S5，重新量測，看溫差有沒有降到停止門檻以下：還沒有，就回到 S4 繼續調整；降到了，就到 S6 恢復基本供水，再回到 S1 持續監測。\n這裡用兩個不同的門檻，例如啟動 0.3 度、停止 0.1 度，是為了避免溫差在門檻附近時，閥門一直開開關關，這叫做「遲滯控制」。", "qa": [], "memo": []}, {"slide": 9, "secs": 80, "script": "整理一下，本發明有三個創新點。\n第一，溫差加雙門檻控制。我們量的是橫樑上部和立柱下段的溫差，並且設啟動、停止兩個門檻，避免閥門頻繁切換。對照前案，US 6,923,603 只量立柱上下，也沒有停止門檻。\n第二，上下分區調整，這是本案最核心的一點。上部和下部的水冷板分開調整流量，讓上下溫度趨於一致，而不是整台一起降溫；表上的前案沒有一件是依上下溫差，分別調整上部和下部。\n第三，依模擬結果用最少的佈點。根據 COMSOL 比較 30 組點位的結果配置模組，只需要兩組模組、兩支感測器，不必在實機上一片一片貼片測試。\n最後，因為本案改善的是方法和系統，所以申請發明專利；新型專利只保護形狀和構造，不能保護方法。", "qa": ["US 5,582,237 也讓溫度均勻，差在哪？→ 它用加熱後的流體讓溫度分布均勻，依據的是流體溫度，沒有用結構的上下溫差來控制，也沒有分上下區調整。"], "memo": []}, {"slide": 10, "secs": 55, "script": "這頁是本案的數據基礎，來自我們的 CSME2025 論文。\n模擬條件是：地面 22 度，每升高 100 公分加 1 度，用 22 度的貼板代替水路；把龍門分成 12 個點位，比較 30 種組合。\n本案採用其中兩組：第 8 組，也就是橫樑正面和頂面，當作上部模組的位置；第 23 組，兩支立柱正面，當作下部模組的位置。\n但從右邊的溫度圖可以看到，貼板之後上下還是差了大約 0.4 到 0.6 度。只靠固定貼板不夠，這就是本案再加上溫差控制的原因。", "qa": [], "memo": ["投影片已拿掉 X 位移數值：論文表一、表二的第 1、6、8、23 組數值和研討會簡報差 10 倍以上，待用原始 COMSOL 資料確認；被問到數值時先說明正在確認。", "若被問為什麼不選 X 位移絕對值更小的第 13、20、28 組，要能說明選組時除了 X 位移還考慮了什麼（例如上下溫差），請依你們實際的選組理由準備。"]}, {"slide": 11, "secs": 85, "script": "接下來是權利範圍的核心：獨立項，請求項 1。獨立項決定保護範圍有多大，所以要寫得越上位、涵蓋越廣越好。\n寫法分三段。前言說明這是什麼：「一種龍門加工機之溫差式均溫系統」。接著逐項列出元件：兩支溫度感測器、上部和下部溫控模組，以及控制單元。最後「其中」之後寫特徵，也就是和先前技術不同的地方：溫差達到啟動門檻時，控制單元加大上部冷卻、調整下部模組，直到溫差降到停止門檻，而且停止門檻小於啟動門檻。\n這裡有兩個用字是刻意的。第一，我們寫「溫控模組」而不寫「水冷板」，這樣別人改用其他控溫方式，也會落入保護範圍。第二，「分別控制」上下模組，以及「停止門檻小於啟動門檻」這兩句，是為了和 US 6,923,603 一條迴路、整體開關的做法劃清界線。", "qa": [], "memo": []}, {"slide": 12, "secs": 55, "script": "附屬項是在獨立項之外再加限定條件。範圍比較窄，但比較不容易被前案推翻；如果審查時獨立項被認為沒有新穎性，附屬項還能撐住，就像多層防線。\n請求項 2 限定模組的位置，也就是 9、11 和 1、5 號點位；第 3 項限定兩個門檻的範圍；第 4、5、6 項把水冷板的水溫、流量、壓力和材質寫清楚。\n右邊的請求項 7 是方法項，保護的是「怎麼做」：量測、算溫差、達到啟動門檻就調整、降到停止門檻就維持基本冷卻，然後重複，對應前面的流程圖。", "qa": [], "memo": []}, {"slide": 13, "secs": 55, "script": "這頁把白板上老師列的參數，逐一對應到本案。\n溫度有三個：啟動門檻 0.2 到 0.4 度、停止門檻 0.05 到 0.15 度、冷卻水溫 21 到 23 度。壓力是 0.1 到 0.3 MPa，流量每分鐘 1 到 5 公升。比例是上部對下部的流量比。時間是 5 到 30 秒的控制週期。材料是結構用的 AISI 4340，以及鋁合金或銅的水冷板。製程對應請求項 7 的方法步驟；模型是雙門檻遲滯，加上依溫差比例調整流量的控制模型。", "qa": ["範圍怎麼來的？→ 專利的數值範圍要有實施例支持；冷卻水溫和材料來自論文，其餘是設計值，下一步用 COMSOL 跑出數值。", "「Model」如果老師指的是模擬模型，就是論文的 COMSOL 模型。"], "memo": []}, {"slide": 14, "secs": 60, "script": "最後整理預期功效。左邊是本案本身的好處：第一，縮小上下溫差，減少龍門傾斜造成的加工誤差；第二，溫差超過門檻才加大冷卻，減少冷卻機不必要的運轉；第三，依模擬選定的點位，只需要兩組模組、兩支感測器；第四，水冷板貼在結構表面，不必改造鑄件。\n右邊對照前面四種市面做法：跟恆溫廠房比，不必整間控溫；跟熱補償軟體比，我們直接減少傾斜，也能和補償一起用；跟冷卻機比，我們補上它沒處理的環境上下溫差；跟結構內流道比，外貼就好，舊機台也能加裝。", "qa": [], "memo": ["還缺三樣數據：不加貼板的基準位移（才能算改善率）、加入溫差控制後的模擬、門檻與流量等參數的驗證。"]}, {"slide": 15, "secs": 45, "script": "總結一下，本案要讓龍門不再上熱下冷。我們用橫樑和立柱的上下溫差作為依據，分區調整溫控模組，再用兩個門檻避免頻繁切換。\n回到白板的三個要求：創新性是依上下溫差分區調整；解決的痛點是龍門上熱下冷造成傾斜；權利範圍是以「溫控模組」為上位用語的獨立項，加上水冷板的附屬項和各類參數。\n以上是我們的報告，謝謝聆聽，歡迎老師和同學提問。", "qa": ["US 6,923,603 也用上下溫差，差在哪？→ 它只量立柱上下兩點，立柱裡一條迴路、一台泵浦整體開關，也沒有停止門檻；本案量橫樑上部對立柱下段，橫樑和立柱上的溫控模組分別調整，並用啟動、停止兩個門檻避免頻繁切換。", "參數範圍怎麼來？→ 冷卻水溫與結構材料來自論文，其餘是設計值，將以 COMSOL 驗證。", "為什麼申請發明不申請新型？→ 新型只保護形狀、構造，不能保護方法，也不做實質審查；本案要保護控制方法和參數範圍，所以申請發明。", "要不要申請國外或 PCT？→ 台灣不是 PCT 會員，智慧局不受理 PCT 申請；可以先在台灣申請，再在 12 個月內主張優先權向其他國家申請（台灣是 WTO 會員，優先權會被承認）。PCT 只有申請案、沒有「PCT 專利」，最後還是要進入各國的國家階段審查。"], "memo": []}];
 
 /* =====================================================================
    備答卡（Q 鍵）與講者分工（講者視窗 P 鍵使用）
@@ -1440,7 +1425,7 @@ function goSlide(n, atEnd, stepAt) {
     if (S.sc && S.sc.enter) S.sc.enter(S);
     $('kick').textContent = S.kick || ''; $('ttl').textContent = S.title || '';
     $('pgb').textContent = `${n + 1} / ${SLIDES.length}`;
-    glc.style.visibility = S.scene ? 'visible' : 'hidden'; $('say').style.visibility = S.noSay ? 'hidden' : 'visible';
+    glc.style.visibility = S.scene ? 'visible' : 'hidden'; applyCaps();
     buildUI(S); drawRoute(S);
     applyStep(S, stepAt !== undefined ? Math.min(stepAt, S.steps.length - 1) : (atEnd ? S.steps.length - 1 : 0), true);
     try { history.replaceState(null, '', '#' + (n + 1)); } catch (e) { }
@@ -1450,6 +1435,10 @@ function goSlide(n, atEnd, stepAt) {
 }
 function next() { if (!cur) return; closeJump(); if (chapEl.style.display === 'block') { chapEnd(); return; } if (cur.step < cur.steps.length - 1) applyStep(cur, cur.step + 1); else goSlide(curI + 1); }
 function prev() { if (!cur) return; closeJump(); if (cur.step > 0) applyStep(cur, cur.step - 1); else goSlide(curI - 1, true); }
+
+/* 字幕列：預設不給觀眾看（講者視窗仍顯示字幕），按 C 開關 */
+let CAPS = false;
+function applyCaps() { const on = !!(CAPS && cur && !cur.noSay); $('say').style.visibility = on ? 'visible' : 'hidden'; $('stage').classList.toggle('caps', on); }
 
 /* 輸入 */
 let down = null;
@@ -1468,7 +1457,7 @@ stage.addEventListener('pointerup', e => {
 });
 stage.addEventListener('contextmenu', e => e.preventDefault());
 /* 講者視窗只轉送翻頁類按鍵 */
-const PV_KEYS = ['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowLeft', 'PageUp', 'Backspace', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', 'r', 'R'];
+const PV_KEYS = ['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowLeft', 'PageUp', 'Backspace', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', 'r', 'R', 'c', 'C'];
 addEventListener('keydown', e => onKey(e, false));
 function onKey(e, fromPV) {
   const k = e.key;
@@ -1490,6 +1479,7 @@ function onKey(e, fromPV) {
   else if (/^[1-7]$/.test(k)) { const t = SLIDES.findIndex(s => s.st === +k); if (t >= 0) goSlide(t); }
   else if (k === 'f' || k === 'F') fs();
   else if ((k === 'r' || k === 'R') && cur && cur.scene) { const st = cur.steps[cur.step]; if (st.cam) flyTo(camPos(cur, st), st.tgt, 1.2); }
+  else if (k === 'c' || k === 'C') { CAPS = !CAPS; applyCaps(); }
   else if (k === 'q' || k === 'Q') openQA();
   else if (k === 'p' || k === 'P') openPresenter();
 }
