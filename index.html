@@ -10,7 +10,7 @@
 <meta property="og:title" content="龍門溫差式均溫系統｜專利互動簡報">
 <meta property="og:description" content="龍門加工機之溫差式均溫系統及其方法：15 頁互動簡報，3D 龍門模型＋雙門檻控制示意，點一下換下一步。">
 <meta property="og:url" content="https://kungmengchien.uk/gantry-patent-deck/">
-<meta property="og:image" content="https://kungmengchien.uk/gantry-patent-deck/og.png?v=20261126a">
+<meta property="og:image" content="https://kungmengchien.uk/gantry-patent-deck/og.png?v=20261204a">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -22,9 +22,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="龍門簡報">
 <title>龍門溫差式均溫系統｜專利互動簡報</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/NotoSansTC-sub.woff2?v=5a7ef8b97a" as="font" type="font/woff2" crossorigin>
 <style>
+/* 字型放在本站 fonts/（教室網路擋 Google 也照樣顯示；?v= 由 build_offline.py 填入檔案雜湊）：Noto Sans TC 只含本簡報用到的字，(c) 2014-2021 Adobe；Roboto Mono，Copyright 2015 The Roboto Mono Project Authors；皆為 SIL Open Font License 1.1 */
+@font-face{font-family:"Noto Sans TC";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/NotoSansTC-sub.woff2?v=5a7ef8b97a) format("woff2")}
+@font-face{font-family:"Roboto Mono";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/RobotoMono-sub.woff2?v=e4ad24ad92) format("woff2")}
 /* VOICE  期末專利報告，口頭簡報輔助：清楚、可信、一步一個重點
    IDEA   一座會「上熱下冷」的龍門，跟著講稿一步步加上感測器、水冷板與控制
    PICTURE 右側 3D 龍門（溫度色、變形放大、水路流動），第 8 頁是雙門檻控制模擬
@@ -390,8 +392,13 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 #toast{position:absolute;left:50%;bottom:120px;transform:translate(-50%,10px);z-index:45;background:var(--navy);color:#fff;font-size:17px;border-radius:10px;padding:12px 20px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;max-width:960px;text-align:center;line-height:1.5}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
-#rot{display:none;position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;color:#9fb0ba;font-size:14px;letter-spacing:.06em;pointer-events:none;z-index:20}
-@media (orientation:portrait) and (max-width:900px){#rot{display:block}}
+/* 手機直拿：舞台下方提示橫放（舞台寬度貼齊螢幕，高度 = 56.25vw） */
+#rot{display:none;position:fixed;left:50%;top:calc(50% + 28.125vw + 26px);transform:translateX(-50%);align-items:center;gap:12px;padding:9px 18px 9px 12px;border:1px solid #2c3e4d;border-radius:999px;background:#152230;color:#e3eaef;white-space:nowrap;pointer-events:none;z-index:20}
+#rot svg{width:34px;height:34px;flex:none}#rot .ph{transform-box:fill-box;transform-origin:center;animation:rotHint 2.8s var(--ez) infinite}
+#rot b{display:block;font-size:15px;font-weight:700;letter-spacing:.05em}#rot span{display:block;font-size:12px;color:#9fb0ba;margin-top:1px}
+@keyframes rotHint{0%,22%{transform:rotate(0)}48%,78%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){#rot .ph{animation:none}}
+@media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
 @media (prefers-reduced-motion:reduce){.box,[data-s],.fx{transition:none!important}.ci{animation:none!important}}
 </style>
 <script type="importmap">
@@ -399,7 +406,7 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 </script>
 </head>
 <body>
-<div id="rot">手機橫放看得更清楚　·　點畫面換下一步</div>
+<div id="rot"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M36 9A17 17 0 0 0 12 9M16.9 8.1L12 9l.9-4.9" fill="none" stroke="#e8722c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><g class="ph" fill="none" stroke="#e3eaef" stroke-width="2.2" stroke-linecap="round"><rect x="17" y="12" width="14" height="24" rx="3"/><path d="M22 32.5h4"/></g></svg><div><b>請把手機橫放</b><span>畫面更大・點一下換下一步</span></div></div>
 <div id="stage" class="L-flat">
   <div id="hdr" class="box"><div id="kick"></div><div id="ttl"></div><div id="pgb"></div></div>
   <div id="content" class="box"></div>
@@ -433,7 +440,9 @@ const NOAUTO = location.search.includes('shot') || navigator.webdriver === true;
 const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setClearColor(0x000000, 0);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .85;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+/* 手機（觸控、螢幕短邊 ≤ 600）預設不畫陰影：比較順、也比較省電 */
+const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 600;
+renderer.shadowMap.enabled = !PHONE; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 const SH = { dirty: true, scene: null };             // 陰影只在場景有變動時重算
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 900);
 camera.up.set(0, 0, 1); camera.position.set(20, -55, 24);
@@ -467,7 +476,21 @@ function perfTick(ms) {
   if (PG.slow < 4000) return;
   PG.lvl++; PG.slow = 0; PG.ema = 16;
   if (PG.lvl === 1) { PRMAX = 1.25; fit(); }
-  else { renderer.shadowMap.enabled = false; SLIDES.forEach(s => s.scene3 && s.scene3.traverse(o => { if (o.material) o.material.needsUpdate = true; })); }
+  else { QL.low = true; setShadows(false); }
+}
+/* 陰影開關：材質要重新編譯，陰影圖也要重畫 */
+function setShadows(on) {
+  if (renderer.shadowMap.enabled === on) return;
+  renderer.shadowMap.enabled = on; SH.dirty = true;
+  SLIDES.forEach(s => s.scene3 && s.scene3.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }));
+}
+/* 手動低畫質（L 鍵）：關陰影、解析度上限 1；手動切過之後就不再自動降畫質 */
+const QL = { low: false };
+function setQuality(low) {
+  QL.low = low; PG.lvl = 2;
+  PRMAX = low ? 1 : 2.5; fit();
+  setShadows(!low);
+  return low;
 }
 
 /* ================= 小工具 ================= */
@@ -1975,7 +1998,7 @@ stage.addEventListener('pointerup', e => {
 });
 stage.addEventListener('contextmenu', e => e.preventDefault());
 /* 講者視窗只轉送翻頁類按鍵 */
-const PV_KEYS = ['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowLeft', 'PageUp', 'Backspace', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', 'r', 'R', 'c', 'C', 'e', 'E', 'q', 'Q'];
+const PV_KEYS = ['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowLeft', 'PageUp', 'Backspace', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', 'r', 'R', 'c', 'C', 'e', 'E', 'q', 'Q', 'l', 'L'];
 addEventListener('keydown', e => onKey(e, false));
 function onKey(e, fromPV) {
   const k = e.key;
@@ -2005,6 +2028,7 @@ function onKey(e, fromPV) {
   else if (k === 'c' || k === 'C') { CAPS = !CAPS; applyCaps(); }
   else if (k === 'e' || k === 'E') setSrc(!SRCON);
   else if (k === 'q' || k === 'Q') toggleQA();
+  else if (k === 'l' || k === 'L') toast(setQuality(!QL.low) ? '低畫質：關掉陰影、降低解析度，3D 會比較順（再按 L 恢復）' : '一般畫質：陰影與解析度恢復（再按 L 切回低畫質）', 3200);
   else if (k === 'p' || k === 'P') openPresenter();
 }
 function fs() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); else document.exitFullscreen().catch(() => { }); }
@@ -2202,7 +2226,7 @@ ul{list-style:none;display:flex;flex-direction:column;gap:8px}
 li{font-size:15.5px;line-height:1.6;color:#d5dde3;background:#16222e;border-radius:8px;padding:8px 12px}
 li.q{border-left:3px solid #2f7dc0}li.q b{color:#9cc6ee}li.empty{background:none;color:#6c7d8a;padding:0}
 footer{display:flex;align-items:center;gap:10px;padding:10px 20px;background:#16222e;border-top:1px solid #263544}
-footer button{font-size:17px;padding:8px 16px;white-space:nowrap;flex:none}footer #pSrc.on{background:#e8722c;border-color:#e8722c;color:#fff}.hint{font-size:13px;color:#7d8f9c}
+footer button{font-size:17px;padding:8px 16px;white-space:nowrap;flex:none}footer #pSrc.on{background:#e8722c;border-color:#e8722c;color:#fff}.hint{font-size:13px;line-height:1.55;color:#7d8f9c;white-space:nowrap}
 #vSplit{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:#9fb0ba;justify-content:flex-end}
 #vSplit span{display:flex;align-items:center;gap:6px}#vSplit i{width:10px;height:10px;border-radius:50%}#vSplit span.cur{color:#fff;font-weight:700}
 footer #pQa.on{background:#e8722c;border-color:#e8722c;color:#fff}li.q{cursor:pointer}li.q:hover{background:#1c2b39}
@@ -2226,7 +2250,7 @@ const PV_BODY = `<header><div class="pg"><b id="vPg"></b><span id="vTtl"></span>
 <div class="spk" id="vSpk"></div>
 <main><section class="l"><h6>現在這一步</h6><div class="say" id="vSay"></div><h6>本頁講稿<small id="vSecs"></small></h6><div class="scr" id="vScript"></div></section>
 <section class="r"><h6>接下來</h6><div class="nx" id="vNext"></div><h6>本頁備答</h6><ul id="vQa"></ul><h6>備註</h6><ul id="vMemo"></ul></section></main>
-<footer><button id="pPrev">‹ 上一步</button><button id="pNext">下一步 ›</button><button id="pSrc" title="開啟後，第 3–5 頁點卡片、表格會跳出出處（E）">出處模式：關</button><button id="pQa" title="備答卡只顯示在這個視窗，投影畫面看不到（Q）">備答卡</button><span class="hint">← → 翻頁｜E 出處｜Q 備答卡</span><div id="vSplit"></div></footer>
+<footer><button id="pPrev">‹ 上一步</button><button id="pNext">下一步 ›</button><button id="pSrc" title="開啟後，第 3–5 頁點卡片、表格會跳出出處（E）">出處模式：關</button><button id="pQa" title="備答卡只顯示在這個視窗，投影畫面看不到（Q）">備答卡</button><span class="hint">← → 翻頁｜E 出處<br>Q 備答卡｜L 低畫質</span><div id="vSplit"></div></footer>
 <div class="qa" id="vQaBox"><div class="qh"><b>備答卡</b><span>只在講者視窗顯示，投影畫面看不到｜橘色號碼＝和目前這頁有關｜↑↓ 換題・Q 或 Esc 關閉｜按「第 N 頁」主畫面會跳過去</span><button id="vQaX">關閉 ✕</button></div><div class="qb"><div class="ql" id="vQaL"></div><div class="qd" id="vQaD"></div></div></div>`;
 let PW = null;
 function openPresenter() {
@@ -2351,6 +2375,7 @@ requestAnimationFrame(loop);
 window.__deck = {
   goSlide, next, prev, get cur() { return cur; }, get i() { return curI; },
   openQA, closeQA, openPresenter, get pw() { return PW; }, pvQa, toggleQA, get pvQaOpen() { return pvQaOpen(); }, closeEvi, setSrc, get srcOn() { return SRCON; },
+  setQuality, get quality() { return { low: QL.low, shadows: renderer.shadowMap.enabled, pr: PR, prmax: PRMAX, phone: PHONE, lvl: PG.lvl }; },
   evi(j, i) { const td = document.querySelector(`[data-ev="${j},${i}"]`); if (td) openEvi(td); return !!eviEl; },
   src(key) { const el = document.querySelector(`[data-src="${key}"]`); if (el) openSrc(el); return !!eviEl; },
   go(n, st) { return new Promise(r => { goSlide(n, false, st); setTimeout(() => { FAST = true; for (let i = 0; i < 90; i++) frame(1 / 30); FAST = false; LB.forEach(l => l.born = 0); frame(1 / 30); r('ok'); }, 300); }); }
