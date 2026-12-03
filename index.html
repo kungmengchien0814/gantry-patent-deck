@@ -224,6 +224,9 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 #tools button{border:1px solid #c9c2b5;background:rgba(255,255,255,.92);border-radius:6px;width:32px;height:28px;cursor:pointer;font-size:15px;color:#33414c}
 #tools button:hover{border-color:var(--accent)}
 #tools button.tx{width:auto;padding:0 10px;font-family:inherit;font-size:14px;font-weight:500}
+/* 講者、備答按鈕平常藏起來，投影畫面上台下看不到；按 P／Q，或長按右上頁碼叫出 */
+#tools .pv{display:none}#tools.show .pv{display:block}
+#pgb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 #fade{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none;z-index:20;transition:opacity .22s}
 #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:40;background:var(--bg);font-size:22px;color:#7a2f12;text-align:center;line-height:1.8}
 #stage.notr .box,#stage.notr [data-s]{transition:none!important}
@@ -403,7 +406,7 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
   <div id="param" class="box"><div id="ro"></div><div id="pc"></div><div id="ctrl" class="ui"></div></div>
   <div id="say"><span class="no" id="sayno"></span><span class="tx" id="saytx"></span><span id="dots"></span></div>
   <div id="route"></div>
-  <div id="tools" class="ui"><button id="bPv" class="tx" title="講者視窗 (P)">講者</button><button id="bQa" class="tx" title="備答卡 (Q)">備答</button><button id="bPrev" title="上一步">‹</button><button id="bNext" title="下一步">›</button><button id="bFs" title="全螢幕 (F)">⛶</button></div>
+  <div id="tools" class="ui"><button id="bPv" class="tx pv" title="講者視窗 (P)">講者</button><button id="bQa" class="tx pv" title="備答卡 (Q)">備答</button><button id="bPrev" title="上一步">‹</button><button id="bNext" title="下一步">›</button><button id="bFs" title="全螢幕 (F)">⛶</button></div>
   <div id="fade"></div>
   <div id="err"></div>
 </div>
@@ -1971,11 +1974,16 @@ stage.addEventListener('pointerup', e => {
 });
 stage.addEventListener('contextmenu', e => e.preventDefault());
 /* 講者視窗只轉送翻頁類按鍵 */
-const PV_KEYS = ['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowLeft', 'PageUp', 'Backspace', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', 'r', 'R', 'c', 'C', 'e', 'E'];
+const PV_KEYS = ['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowLeft', 'PageUp', 'Backspace', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'z', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', 'r', 'R', 'c', 'C', 'e', 'E', 'q', 'Q'];
 addEventListener('keydown', e => onKey(e, false));
 function onKey(e, fromPV) {
   const k = e.key;
   if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (pvQaOpen()) {                                  /* 講者視窗的備答卡開著：Q／Esc 關閉，方向鍵換題 */
+    if (k === 'Escape' || k === 'q' || k === 'Q') { e.preventDefault(); pvQa(false); return; }
+    if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(k)) { e.preventDefault(); pvQaSel(PQS + 1); return; }
+    if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(k)) { e.preventDefault(); pvQaSel(PQS - 1); return; }
+  }
   if (qaOpen()) {
     if (k === 'Escape' || k === 'q' || k === 'Q') { e.preventDefault(); closeQA(); }
     else if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(k)) { e.preventDefault(); qaSel(QS + 1); }
@@ -1995,12 +2003,20 @@ function onKey(e, fromPV) {
   else if ((k === 'r' || k === 'R') && cur && cur.scene) { const st = cur.steps[cur.step]; if (st.cam) flyTo(camPos(cur, st), st.tgt, 1.2); }
   else if (k === 'c' || k === 'C') { CAPS = !CAPS; applyCaps(); }
   else if (k === 'e' || k === 'E') setSrc(!SRCON);
-  else if (k === 'q' || k === 'Q') openQA();
+  else if (k === 'q' || k === 'Q') toggleQA();
   else if (k === 'p' || k === 'P') openPresenter();
 }
 function fs() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); else document.exitFullscreen().catch(() => { }); }
 $('bPrev').onclick = prev; $('bNext').onclick = next; $('bFs').onclick = fs;
-$('bPv').onclick = () => openPresenter(); $('bQa').onclick = () => (qaOpen() ? closeQA() : openQA());
+$('bPv').onclick = () => openPresenter(); $('bQa').onclick = () => toggleQA();
+/* 講者、備答按鈕平常藏起來（投影畫面上台下看不到）；平板沒有鍵盤時，長按右上頁碼可叫出或藏回 */
+{
+  const pg = $('pgb'); pg.classList.add('ui'); let lp = null, t0 = 0, done = true;
+  const fire = () => { if (done) return; done = true; clearTimeout(lp); const on = $('tools').classList.toggle('show'); toast(on ? '已顯示「講者」「備答」按鈕；再長按頁碼可藏起來' : '已藏起「講者」「備答」按鈕', 2400); };
+  pg.addEventListener('pointerdown', () => { clearTimeout(lp); t0 = performance.now(); done = false; lp = setTimeout(fire, 600); });
+  pg.addEventListener('pointerup', () => { if (!done && performance.now() - t0 >= 600) fire(); else { done = true; clearTimeout(lp); } });
+  ['pointerleave', 'pointercancel'].forEach(n => pg.addEventListener(n, () => { done = true; clearTimeout(lp); }));
+}
 
 /* ================= 簡報工具：原文依據、備答卡、講者視窗 ================= */
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2120,6 +2136,33 @@ function openQA() {
 }
 function closeQA() { qaEl.classList.remove('open'); }
 function qaOpen() { return qaEl.classList.contains('open'); }
+/* 講者視窗開著時，備答卡只開在講者視窗（投影畫面看不到）；沒開講者視窗才用主畫面的備答卡 */
+let PQS = 0;
+const pvDoc = () => { try { return PW && !PW.closed ? PW.document : null; } catch (e) { return null; } };
+function pvQaOpen() { const d = pvDoc(), b = d && d.getElementById('vQaBox'); return !!(b && b.classList.contains('open')); }
+function pvQa(on, i) {
+  const d = pvDoc(), b = d && d.getElementById('vQaBox'); if (!b) return false;
+  if (on) {
+    const n = curI + 1, f = QA.findIndex(q => q.pg.includes(n));
+    d.querySelectorAll('#vQaL button').forEach(x => x.classList.toggle('rel', QA[+x.dataset.i].pg.includes(n)));
+    b.classList.add('open'); pvQaSel(i ?? (f >= 0 ? f : PQS));
+  } else b.classList.remove('open');
+  const qb = d.getElementById('pQa'); if (qb) qb.classList.toggle('on', !!on);
+  return true;
+}
+function pvQaSel(i) {
+  const d = pvDoc(); if (!d) return;
+  PQS = (i + QA.length) % QA.length; const q = QA[PQS], L = d.getElementById('vQaL');
+  L.querySelectorAll('button').forEach(x => x.classList.toggle('sel', +x.dataset.i === PQS));
+  const sb = L.querySelector('button.sel'); if (sb) sb.scrollIntoView({ block: 'nearest' });
+  d.getElementById('vQaD').innerHTML = `<div class="qn">Q${PQS + 1}｜${q.g}</div><h3>${q.q}</h3><p>${q.a}</p>`
+    + `<div class="qs">${tagH(q.tag)}<span>依據：${q.src}</span></div>`
+    + `<div class="qs"><span>相關頁（主畫面會跳過去）：</span>${q.pg.map(p => `<button data-go="${p}">第 ${p} 頁</button>`).join('')}</div>`;
+}
+function toggleQA() {
+  if (pvQa(!pvQaOpen())) { if (qaOpen()) closeQA(); return; }
+  if (qaOpen()) closeQA(); else openQA();
+}
 
 /* 講者視窗（P）：講稿、計時、下一步預告、本頁備答；主視窗翻頁時同步 */
 const PS = []; { let a = 0; SLIDES.forEach((_, i) => { PS[i] = a; a += NOTES[i] ? NOTES[i].secs : 0; }); }
@@ -2158,15 +2201,32 @@ ul{list-style:none;display:flex;flex-direction:column;gap:8px}
 li{font-size:15.5px;line-height:1.6;color:#d5dde3;background:#16222e;border-radius:8px;padding:8px 12px}
 li.q{border-left:3px solid #2f7dc0}li.q b{color:#9cc6ee}li.empty{background:none;color:#6c7d8a;padding:0}
 footer{display:flex;align-items:center;gap:10px;padding:10px 20px;background:#16222e;border-top:1px solid #263544}
-footer button{font-size:17px;padding:8px 18px}footer #pSrc.on{background:#e8722c;border-color:#e8722c;color:#fff}.hint{font-size:13px;color:#7d8f9c}
+footer button{font-size:17px;padding:8px 16px;white-space:nowrap;flex:none}footer #pSrc.on{background:#e8722c;border-color:#e8722c;color:#fff}.hint{font-size:13px;color:#7d8f9c}
 #vSplit{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:#9fb0ba;justify-content:flex-end}
-#vSplit span{display:flex;align-items:center;gap:6px}#vSplit i{width:10px;height:10px;border-radius:50%}#vSplit span.cur{color:#fff;font-weight:700}`;
+#vSplit span{display:flex;align-items:center;gap:6px}#vSplit i{width:10px;height:10px;border-radius:50%}#vSplit span.cur{color:#fff;font-weight:700}
+footer #pQa.on{background:#e8722c;border-color:#e8722c;color:#fff}li.q{cursor:pointer}li.q:hover{background:#1c2b39}
+footer{position:relative;z-index:10}.qa{position:fixed;inset:0;background:#0e151c;display:none;flex-direction:column;z-index:9}.qa.open{display:flex}.qa .qb{padding-bottom:64px}
+.qa .qh{display:flex;align-items:center;gap:14px;padding:12px 20px;background:#16222e;border-bottom:1px solid #263544}
+.qa .qh b{font-size:22px;color:#f6a26b;white-space:nowrap}.qa .qh span{flex:1;font-size:14px;color:#9fb0ba}
+.qa .qb{flex:1;display:grid;grid-template-columns:400px 1fr;min-height:0}
+.qa .ql{overflow:auto;padding:8px 10px 14px 14px;border-right:1px solid #1f2d3a;display:flex;flex-direction:column;gap:1px}
+.qa .ql h5{font-size:12.5px;letter-spacing:.1em;color:#f6a26b;margin:9px 0 3px 6px}
+.qa .ql button{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:center;text-align:left;border:0;background:none;border-radius:6px;padding:5px 8px;font-size:15px;color:#d5dde3}
+.qa .ql button i{font-style:normal;font-family:"Roboto Mono",Consolas,monospace;font-size:12.5px;color:#9fb0ba;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.qa .ql button:hover{background:#1c2b39}.qa .ql button.sel{background:#2a1d14;box-shadow:inset 3px 0 0 #e8722c}.qa .ql button.rel i{color:#fff;background:#e8722c;font-weight:700}
+.qa .qd{padding:20px 30px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.qa .qn{font-family:"Roboto Mono",Consolas,monospace;font-size:14px;color:#f6a26b;letter-spacing:.06em}
+.qa h3{font-size:25px;line-height:1.4;color:#fff}.qa .qd p{font-size:20px;line-height:1.75;color:#e3e9ee}
+.qa .qs{font-size:14.5px;color:#9fb0ba;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.qa .qs button{font-size:14px;padding:3px 10px}
+em.tg{font-style:normal;font-size:12.5px;padding:1px 8px;border-radius:10px;white-space:nowrap}
+em.t0{background:#1f4a2e;color:#c7ecd2}em.t1{background:#1d3b5a;color:#cfe3f6}em.t2{background:#5a4314;color:#ffe2a8}em.t3{background:#5a2414;color:#ffd2c2}`;
 const PV_BODY = `<header><div class="pg"><b id="vPg"></b><span id="vTtl"></span><span id="vStep"></span></div>
 <div class="tm"><b id="vClock">00:00</b><span id="vPace"></span><button id="tStart">開始</button><button id="tReset">歸零</button></div></header>
 <div class="spk" id="vSpk"></div>
 <main><section class="l"><h6>現在這一步</h6><div class="say" id="vSay"></div><h6>本頁講稿<small id="vSecs"></small></h6><div class="scr" id="vScript"></div></section>
 <section class="r"><h6>接下來</h6><div class="nx" id="vNext"></div><h6>本頁備答</h6><ul id="vQa"></ul><h6>備註</h6><ul id="vMemo"></ul></section></main>
-<footer><button id="pPrev">‹ 上一步</button><button id="pNext">下一步 ›</button><button id="pSrc" title="開啟後，第 3–5 頁點卡片、表格會跳出出處（E）">出處模式：關</button><span class="hint">鍵盤 ← → 翻頁；E 出處模式</span><div id="vSplit"></div></footer>`;
+<footer><button id="pPrev">‹ 上一步</button><button id="pNext">下一步 ›</button><button id="pSrc" title="開啟後，第 3–5 頁點卡片、表格會跳出出處（E）">出處模式：關</button><button id="pQa" title="備答卡只顯示在這個視窗，投影畫面看不到（Q）">備答卡</button><span class="hint">← → 翻頁｜E 出處｜Q 備答卡</span><div id="vSplit"></div></footer>
+<div class="qa" id="vQaBox"><div class="qh"><b>備答卡</b><span>只在講者視窗顯示，投影畫面看不到｜橘色號碼＝和目前這頁有關｜↑↓ 換題・Q 或 Esc 關閉｜按「第 N 頁」主畫面會跳過去</span><button id="vQaX">關閉 ✕</button></div><div class="qb"><div class="ql" id="vQaL"></div><div class="qd" id="vQaD"></div></div></div>`;
 let PW = null;
 function openPresenter() {
   if (PW && !PW.closed) { PW.focus(); syncPresenter(true); return; }
@@ -2182,6 +2242,14 @@ function openPresenter() {
     d.getElementById('pSrc').onclick = () => setSrc(!SRCON);
     d.getElementById('tStart').onclick = tmToggle;
     d.getElementById('tReset').onclick = tmReset;
+    let g0 = '', list = '';                           /* 備答卡：只放在講者視窗 */
+    QA.forEach((q, i) => { if (q.g !== g0) { g0 = q.g; list += `<h5>${q.g}</h5>`; } list += `<button data-i="${i}"><i>${i + 1}</i><span>${q.q}</span></button>`; });
+    d.getElementById('vQaL').innerHTML = list;
+    d.getElementById('vQaL').addEventListener('click', ev => { const b = ev.target.closest('button[data-i]'); if (b) pvQaSel(+b.dataset.i); });
+    d.getElementById('vQaD').addEventListener('click', ev => { const g = ev.target.closest('[data-go]'); if (g) goSlide(+g.dataset.go - 1); });
+    d.getElementById('vQaX').onclick = () => pvQa(false);
+    d.getElementById('pQa').onclick = () => pvQa(!pvQaOpen());
+    d.getElementById('vQa').addEventListener('click', ev => { const li = ev.target.closest('li[data-i]'); if (li) pvQa(true, +li.dataset.i); });
     d.addEventListener('keydown', e => onKey(e, true));
   } catch (e) { try { w.close(); } catch (e2) { } toast('這個瀏覽環境不允許講者視窗，請改用網站版或離線版。'); return; }
   PW = w; TM.slideI = -1; syncPresenter(true);
@@ -2203,8 +2271,9 @@ function syncPresenter(force) {
     g('vScript').parentNode.scrollTop = 0;
     g('vSecs').textContent = `預計 ${mmss(N.secs * 1000)}（全場第 ${mmss(PS[n] * 1000)}～${mmss((PS[n] + N.secs) * 1000)}）`;
     const rel = QA.map((q, i) => [q, i]).filter(([q]) => q.pg.includes(n + 1));
-    g('vQa').innerHTML = N.qa.map(t => `<li>${esc(t)}</li>`).join('') + rel.map(([q, i]) => `<li class="q"><b>備答卡 Q${i + 1}</b>　${esc(q.q)}</li>`).join('') || '<li class="empty">（無）</li>';
+    g('vQa').innerHTML = N.qa.map(t => `<li>${esc(t)}</li>`).join('') + rel.map(([q, i]) => `<li class="q" data-i="${i}"><b>備答卡 Q${i + 1}</b>　${esc(q.q)}</li>`).join('') || '<li class="empty">（無）</li>';
     g('vMemo').innerHTML = N.memo.map(t => `<li>${esc(t)}</li>`).join('') || '<li class="empty">（無）</li>';
+    d.querySelectorAll('#vQaL button').forEach(x => x.classList.toggle('rel', QA[+x.dataset.i].pg.includes(n + 1)));
     g('vSplit').innerHTML = SPEAK.map(s => `<span class="${s === sp ? 'cur' : ''}"><i style="background:${s.color}"></i>${s.name} ${pagesStr(s.pages)}</span>`).join('') + '<span>（建議分工，可改）</span>';
   }
   let nx;
@@ -2212,7 +2281,7 @@ function syncPresenter(force) {
   else if (n < SLIDES.length - 1) {
     const S2 = SLIDES[n + 1], sp2 = speakerOf(n + 1), s0 = S2.steps && S2.steps[0] && S2.steps[0].say;
     nx = `<b>下一頁：第 ${n + 2} 頁｜${esc(S2.title || '結語')}</b>${s0 ? '<br>' + esc(s0) : ''}${sp2 && sp2 !== sp ? `<span class="sw">換人：${sp2.name} 上台</span>` : ''}`;
-  } else nx = '<b>最後一頁</b>：謝謝聆聽，開放提問（主畫面按 Q 開備答卡）。出處模式已自動開啟：跳回第 3–5 頁點卡片、表格就能看出處。';
+  } else nx = '<b>最後一頁</b>：謝謝聆聽，開放提問（按 Q 或下方「備答卡」，備答卡只開在這個視窗）。出處模式已自動開啟：跳回第 3–5 頁點卡片、表格就能看出處。';
   g('vNext').innerHTML = nx;
   updTimer();
 }
@@ -2280,7 +2349,7 @@ goSlide(start, false, startStep);
 requestAnimationFrame(loop);
 window.__deck = {
   goSlide, next, prev, get cur() { return cur; }, get i() { return curI; },
-  openQA, closeQA, openPresenter, get pw() { return PW; }, closeEvi, setSrc, get srcOn() { return SRCON; },
+  openQA, closeQA, openPresenter, get pw() { return PW; }, pvQa, toggleQA, get pvQaOpen() { return pvQaOpen(); }, closeEvi, setSrc, get srcOn() { return SRCON; },
   evi(j, i) { const td = document.querySelector(`[data-ev="${j},${i}"]`); if (td) openEvi(td); return !!eviEl; },
   src(key) { const el = document.querySelector(`[data-src="${key}"]`); if (el) openSrc(el); return !!eviEl; },
   go(n, st) { return new Promise(r => { goSlide(n, false, st); setTimeout(() => { FAST = true; for (let i = 0; i < 90; i++) frame(1 / 30); FAST = false; LB.forEach(l => l.born = 0); frame(1 / 30); r('ok'); }, 300); }); }
