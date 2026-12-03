@@ -78,8 +78,9 @@ html,body{height:100%;background:#0e151c;overflow:hidden;font-family:"Noto Sans 
 #stage.L-flat #param{left:1640px;opacity:0}
 #stage.L-cover #hdr{opacity:0;top:-140px}
 #stage.L-cover #content{top:40px;height:712px;width:800px;background:transparent;border-color:transparent;box-shadow:none;padding:70px 30px 0 44px}
-#stage.L-cover #model{left:760px;top:30px;width:820px;height:730px;background:transparent;border-color:transparent;box-shadow:none}
+#stage.L-cover #model{left:760px;top:30px;width:820px;height:730px;background:transparent;border-color:transparent;border-width:0;box-shadow:none}
 #stage.L-cover #param{top:930px;opacity:0}
+#stage.L-cover #gl{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 60%,rgba(0,0,0,0) 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 60%,rgba(0,0,0,0) 100%)}
 
 /* ---------- 內容排版 ---------- */
 .ci{height:100%;display:flex;flex-direction:column;gap:16px;font-size:25px;line-height:1.55;animation:fin .45s ease both}
@@ -418,23 +419,29 @@ const W = 1600, H = 900, TAU = Math.PI * 2;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), glc = $('gl'), mview = $('mview');
 const C = {
-  steel: '#c3cad0', steel2: '#aab3bb', dark: '#4a5560', edge: '#3c5368', navy: '#16222e', cold: '#2f7dc0', water: '#2b7fd6',
-  accent: '#e8722c', probe: '#c2410c', cab: '#e4e7ea'
+  steel: '#c3cad0', dark: '#4a5560', edge: '#33414e', navy: '#16222e', water: '#2b7fd6', accent: '#e8722c', probe: '#c2410c',
+  paint: '#d6d9d5', paint2: '#c3c7c3', head: '#7a828a', head2: '#8c949b', rail: '#565d64', black: '#212529',
+  mach: '#a3abb2', brush: '#bcc3c9', alu: '#d3d9de', brass: '#b8924f', clip: '#c4c9ce', cab: '#e8e8e3'
 };
 const HOTE = new THREE.Color('#e8722c');
+const NOAUTO = location.search.includes('shot') || navigator.webdriver === true;   // 截圖、自動測試時不自動降畫質
 
-const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, alpha: true });
+const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .85;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+const SH = { dirty: true, scene: null };             // 陰影只在場景有變動時重算
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 900);
 camera.up.set(0, 0, 1); camera.position.set(20, -55, 24);
 const controls = new OrbitControls(camera, glc);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.rotateSpeed = 0.7; controls.autoRotateSpeed = 0.8;
+controls.maxPolarAngle = Math.PI * .485; controls.minDistance = 10; controls.maxDistance = 86;   // 不鑽到地板下、不穿出廠房
 
-let K = 1, PR = 1, VW = 0, VH = 0, VPR = 0;
+let K = 1, PR = 1, PRMAX = 2.5, VW = 0, VH = 0, VPR = 0;
 function fit() {
   K = Math.min(innerWidth / W, innerHeight / H);
   stage.style.transform = `translate(-50%,-50%) scale(${K})`;
-  PR = Math.min(2.5, (devicePixelRatio || 1) * K);
+  PR = Math.min(PRMAX, (devicePixelRatio || 1) * K);
 }
 addEventListener('resize', fit);
 function sizeView() {
@@ -447,6 +454,17 @@ function sizeView() {
   }
   return true;
 }
+/* 電腦太慢時自動降畫質：先降解析度，再關陰影（截圖、測試時不啟用） */
+const PG = { ema: 16, slow: 0, lvl: 0 };
+function perfTick(ms) {
+  if (NOAUTO || document.hidden || ms > 250 || PG.lvl >= 2) return;
+  PG.ema += (ms - PG.ema) * .05;
+  PG.slow = PG.ema > 36 ? PG.slow + ms : Math.max(0, PG.slow - ms * .5);
+  if (PG.slow < 4000) return;
+  PG.lvl++; PG.slow = 0; PG.ema = 16;
+  if (PG.lvl === 1) { PRMAX = 1.25; fit(); }
+  else { renderer.shadowMap.enabled = false; SLIDES.forEach(s => s.scene3 && s.scene3.traverse(o => { if (o.material) o.material.needsUpdate = true; })); }
+}
 
 /* ================= 小工具 ================= */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -455,54 +473,105 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const fmt = (v, d = 2) => (Math.abs(v) < 1e-12 ? 0 : v).toFixed(d);
 const V3 = a => new THREE.Vector3(...a);
 const match = (n, list) => list.some(f => f.endsWith('*') ? n.startsWith(f.slice(0, -1)) : n === f);
-function canvasTex(w, h, fn) {
+function canvasTex(w, h, fn, rep) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); fn(x, w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); }
+  return t;
 }
+function rng(seed) {
+  return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const TEXC = {};                                       // 各頁共用的貼圖、材質、幾何
+const cached = (k, fn) => TEXC[k] || (TEXC[k] = fn());
 
-/* ================= 零件系統（聚焦 / 高亮） ================= */
-function part(S, name, { pos = [0, 0, 0], ex = [0, 0, 0], eg = 'main' } = {}) {
-  const root = new THREE.Group(), spin = new THREE.Group(); root.add(spin); root.position.set(...pos); S.world.add(root);
-  const p = { name, root, spin, base: V3(pos), ex: V3(ex), eg, mats: [], vis: 1, visT: 1, hot: 0, hotT: 0 };
-  S.parts[name] = p; if (!S.egs.includes(eg)) S.egs.push(eg); return p;
-}
-function addMesh(p, geo, color, o = {}) {
-  const fill = new THREE.MeshStandardMaterial({
-    color, transparent: true, opacity: o.op ?? 0.96, metalness: o.metal ?? 0.15, roughness: o.rough ?? 0.55,
-    side: o.side ?? THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, map: o.map || null,
-    vertexColors: !!o.vc, emissive: '#000000'
-  });
-  const mesh = new THREE.Mesh(geo, fill);
-  (o.parent || p.spin).add(mesh);
-  const rec = { fill, base: new THREE.Color(color), op: fill.opacity, noDepth: !!o.noDepth, glow: o.glow ?? .45 };
-  if (o.noDepth) { fill.depthWrite = false; mesh.renderOrder = 2; }
-  if (o.edges !== false) {
-    const lg = new THREE.EdgesGeometry(geo, o.ang ?? 30);
-    const lm = new THREE.LineBasicMaterial({ color: o.edge || C.edge, transparent: true, opacity: o.eop ?? 0.7 });
-    mesh.add(new THREE.LineSegments(lg, lm));
-    rec.line = lm; rec.lbase = new THREE.Color(o.edge || C.edge); rec.lop = lm.opacity;
+/* 幾何：合併、平滑法線、圓角方塊、擠出、圓柱、圓角管線 */
+function mergeG(list) {
+  const gs = list.map(g => g.index ? g.toNonIndexed() : g);
+  gs.forEach(g => { if (!g.attributes.normal) g.computeVertexNormals(); });
+  const uvOK = gs.every(g => g.attributes.uv);
+  let n = 0; gs.forEach(g => { n += g.attributes.position.count; });
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = uvOK ? new Float32Array(n * 2) : null;
+  let o = 0;
+  for (const g of gs) {
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
+    if (uv) uv.set(g.attributes.uv.array, o * 2);
+    o += g.attributes.position.count;
   }
-  p.mats.push(rec); mesh.userData.rec = rec; return mesh;
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  if (uv) m.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return m;
 }
-function addObj(p, obj, mat, color, op = 1) {
-  p.spin.add(obj);
-  const rec = mat.isLineBasicMaterial || mat.isLineDashedMaterial ? { line: mat, lbase: new THREE.Color(color), lop: op } : { fill: mat, base: new THREE.Color(color), op };
-  p.mats.push(rec); return obj;
+function creaseNormals(g, deg = 40) {
+  g = g.index ? g.toNonIndexed() : g;
+  const p = g.attributes.position.array, n = p.length / 3, cs = Math.cos(deg * Math.PI / 180), fn = new Float32Array(n * 3);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < n; i += 3) {
+    a.fromArray(p, i * 3); b.fromArray(p, i * 3 + 3).sub(a); c.fromArray(p, i * 3 + 6).sub(a); b.cross(c).normalize();
+    for (let k = 0; k < 3; k++) b.toArray(fn, (i + k) * 3);
+  }
+  const map = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = Math.round(p[i * 3] * 500) + ',' + Math.round(p[i * 3 + 1] * 500) + ',' + Math.round(p[i * 3 + 2] * 500);
+    const l = map.get(k); if (l) l.push(i); else map.set(k, [i]);
+  }
+  const out = new Float32Array(n * 3);
+  for (const l of map.values()) for (const i of l) {
+    let x = 0, y = 0, z = 0;
+    for (const j of l) if (fn[i * 3] * fn[j * 3] + fn[i * 3 + 1] * fn[j * 3 + 1] + fn[i * 3 + 2] * fn[j * 3 + 2] >= cs) { x += fn[j * 3]; y += fn[j * 3 + 1]; z += fn[j * 3 + 2]; }
+    const L = Math.hypot(x, y, z) || 1; out[i * 3] = x / L; out[i * 3 + 1] = y / L; out[i * 3 + 2] = z / L;
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(out, 3)); return g;
+}
+function rr(x0, x1, y0, y1, r) {
+  r = Math.min(r, (x1 - x0) / 2 - 1e-3, (y1 - y0) / 2 - 1e-3);
+  const s = new THREE.Shape();
+  if (r < 2e-3) { s.moveTo(x0, y0); s.lineTo(x1, y0); s.lineTo(x1, y1); s.lineTo(x0, y1); s.closePath(); return s; }
+  s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x1, y1 - r); s.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2, false);
+  s.lineTo(x0 + r, y1); s.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(x0, y0 + r); s.absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+const M_X = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // 形狀 (y,z)，沿 x 擠出
+/* 圓角方塊：r＝沿擠出方向的稜邊圓角，bv＝兩端倒角；steps 給變形用 */
+function rbox(b, { r = .2, bv = .08, axis = 'z', steps = 1, seg = 4 } = {}) {
+  const [x0, x1, y0, y1, z0, z1] = b;
+  const [A, B, L0, L1] = axis === 'x' ? [[y0, y1], [z0, z1], x0, x1] : axis === 'y' ? [[x0, x1], [z0, z1], y0, y1] : [[x0, x1], [y0, y1], z0, z1];
+  bv = Math.max(0, Math.min(bv, (L1 - L0) / 2 - 1e-3, (A[1] - A[0]) / 2 - 1e-3, (B[1] - B[0]) / 2 - 1e-3));
+  const sh = rr(A[0] + bv, A[1] - bv, B[0] + bv, B[1] - bv, Math.max(r - bv, 0));
+  const g = new THREE.ExtrudeGeometry(sh, { depth: L1 - L0 - 2 * bv, steps, bevelEnabled: bv > 1e-3, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: seg });
+  if (axis === 'x') { g.translate(0, 0, L0 + bv); g.applyMatrix4(M_X); }
+  else if (axis === 'y') { g.translate(0, 0, -L1 + bv); g.rotateX(Math.PI / 2); }
+  else g.translate(0, 0, L0 + bv);
+  return creaseNormals(g);
+}
+/* 形狀 (x,z) 沿 y 擠出 */
+function extY(sh, y0, y1) { const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, steps: 1, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -y1); g.rotateX(Math.PI / 2); return creaseNormals(g); }
+function cyl(r, h, axis, c, seg = 20, r2, hs = 1) {
+  const g = new THREE.CylinderGeometry(r2 ?? r, r, h, seg, hs);
+  if (axis === 'z') g.rotateX(Math.PI / 2); else if (axis === 'x') g.rotateZ(-Math.PI / 2);
+  return g.translate(...c);
 }
 function boxG(x0, x1, y0, y1, z0, z1, sx = 1, sy = 1, sz = 1) {
   return new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0, sx, sy, sz).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 }
-/* 方塊外框：每條邊細分，變形時才會跟著彎 */
-function boxLines(x0, x1, y0, y1, z0, z1, n = 20) {
-  const c = i => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0], out = [];
-  for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) {
-    const A = c(a), B = c(b);
-    for (let k = 0; k < n; k++) { const u = k / n, v = (k + 1) / n; out.push(...A.map((q, j) => lerp(q, B[j], u)), ...A.map((q, j) => lerp(q, B[j], v))); }
+/* 折線轉圓角路徑（水管、訊號線） */
+function roundPath(pts, rad = .5) {
+  const P = pts.map(V3), path = new THREE.CurvePath(); let cur0 = P[0].clone();
+  for (let i = 1; i < P.length - 1; i++) {
+    const a = P[i - 1], b = P[i], c = P[i + 1], d1 = b.clone().sub(a), d2 = c.clone().sub(b);
+    const r = Math.min(rad, d1.length() / 2, d2.length() / 2);
+    const p1 = b.clone().addScaledVector(d1.normalize(), -r), p2 = b.clone().addScaledVector(d2.normalize(), r);
+    if (cur0.distanceTo(p1) > 1e-4) path.add(new THREE.LineCurve3(cur0.clone(), p1));
+    path.add(new THREE.QuadraticBezierCurve3(p1, b.clone(), p2)); cur0 = p2;
   }
-  return new Float32Array(out);
+  path.add(new THREE.LineCurve3(cur0, P[P.length - 1].clone()));
+  return path;
 }
 function poly(pts) {
-  const P = pts.map(V3), L = [0];
+  const P = pts.map(p => p.isVector3 ? p.clone() : V3(p)), L = [0];
   for (let i = 1; i < P.length; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1]));
   const len = L[L.length - 1];
   return {
@@ -514,53 +583,268 @@ function poly(pts) {
   };
 }
 
+/* ================= 零件系統（聚焦 / 高亮） ================= */
+function part(S, name, { pos = [0, 0, 0], ex = [0, 0, 0], eg = 'main' } = {}) {
+  const root = new THREE.Group(), spin = new THREE.Group(); root.add(spin); root.position.set(...pos); S.world.add(root);
+  const p = { name, root, spin, base: V3(pos), ex: V3(ex), eg, mats: [], vis: 1, visT: 1, hot: 0, hotT: 0 };
+  S.parts[name] = p; if (!S.egs.includes(eg)) S.egs.push(eg); return p;
+}
+function addMesh(p, geo, color, o = {}) {
+  const fill = new THREE.MeshStandardMaterial({
+    color, transparent: true, opacity: o.op ?? 1, metalness: o.metal ?? 0.15, roughness: o.rough ?? 0.55,
+    side: o.side ?? THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, map: o.map || null,
+    vertexColors: !!o.vc, emissive: o.emap ? '#ffffff' : '#000000', emissiveMap: o.emap || null, envMapIntensity: o.env ?? 1
+  });
+  if (o.emap) fill.emissiveIntensity = o.ei ?? 1;
+  const mesh = new THREE.Mesh(geo, fill), cs = o.cast !== false;
+  mesh.castShadow = cs; mesh.receiveShadow = o.recv !== false;
+  (o.parent || p.spin).add(mesh);
+  const rec = { fill, base: new THREE.Color(color), op: fill.opacity, noDepth: !!o.noDepth, glow: o.glow ?? .45, mesh, cs, keepColor: !!o.emap, gcol: o.gcol ? new THREE.Color(o.gcol) : null };
+  if (o.noDepth) { fill.depthWrite = false; mesh.renderOrder = 2; }
+  if (o.ol) {                                           // 高亮外框：平常隱藏，講到時變橘色
+    const lm = new THREE.LineBasicMaterial({ color: HOTE, transparent: true, opacity: 0 });
+    const ls = new THREE.LineSegments(new THREE.EdgesGeometry(boxG(...o.ol)), lm); mesh.add(ls);
+    rec.line = lm; rec.lbase = HOTE.clone(); rec.lop = 0; rec.hl = .95;
+  } else if (o.edges !== false) {
+    const lg = new THREE.EdgesGeometry(geo, o.ang ?? 35);
+    const lm = new THREE.LineBasicMaterial({ color: o.edge || C.edge, transparent: true, opacity: o.eop ?? 0.22 });
+    const ls = new THREE.LineSegments(lg, lm); mesh.add(ls); mesh.userData.edge = ls;
+    rec.line = lm; rec.lbase = new THREE.Color(o.edge || C.edge); rec.lop = lm.opacity;
+  }
+  p.mats.push(rec); mesh.userData.rec = rec; return mesh;
+}
+function addObj(p, obj, mat, color, op = 1) {
+  p.spin.add(obj);
+  const rec = mat.isLineBasicMaterial || mat.isLineDashedMaterial ? { line: mat, lbase: new THREE.Color(color), lop: op } : { fill: mat, base: new THREE.Color(color), op };
+  p.mats.push(rec); return obj;
+}
+/* 會跟著熱變形的網格（結構與結構上的零件）；vc＝依高度上溫度色，vk＝顏色深淺 */
+function defMesh(S, p, geo, color, o = {}) {
+  if (o.vc) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
+  const m = addMesh(p, geo, o.vc ? '#ffffff' : color, o); m.frustumCulled = false;
+  S.defs.push({ g: geo, p0: geo.attributes.position.array.slice(), vc: !!o.vc, vk: o.vk || 1 });
+  const e = m.userData.edge; if (e) { e.frustumCulled = false; S.defs.push({ g: e.geometry, p0: e.geometry.attributes.position.array.slice() }); }
+  return m;
+}
+
 const IMG = { tilt: 'img/tilt.jpg', g8: 'img/g8.png', g23: 'img/g23.png', fig: 'img/fig_system.png' };
 
 /* =====================================================================
-   場景：龍門（示意，比例大致參考論文 COMSOL 模型；單位 1 = 100 mm，z 朝上，正面朝 −y）
+   場景：雙柱龍門加工機（工作台移動式），放在廠房裡
+   比例大致參考論文 COMSOL 模型；單位 1 = 100 mm，z 朝上，正面朝 −y
    橫樑 x −17～17、z 17.5～23.5；立柱中心 x ±8.25、寬 4、高 17.5
    ===================================================================== */
 const XC = 8.25, ZB = 17.5, HB = 17;
 /* 變形示意（大幅放大）：上熱 → 橫樑伸長並上拱，立柱頂端被往外推 */
 function deform(x, y, z, a) {
   if (!a) return [x, y, z];
-  if (Math.abs(x) < 2.3 && z > 10 && y < -2.8) return [x, y, z + a * 1.1];
   if (z >= ZB - .01) { const u = clamp(x / HB, -1, 1); return [x + a * .12 * x, y, z + a * 1.1 * (1 - u * u)]; }
   const s = clamp(z / ZB, 0, 1), sx = Math.sign(x) || 1, u = XC / HB;
   return [x + a * .12 * sx * XC * s * s, y, z + a * 1.1 * (1 - u * u) * s];
 }
-const GA = new THREE.Color('#2f7dc0'), GM = new THREE.Color('#cfc8c2'), GB = new THREE.Color('#ee6c22'), STEEL = new THREE.Color('#c3cad0');
+const GA = new THREE.Color('#2f7dc0'), GM = new THREE.Color('#cfc8c2'), GB = new THREE.Color('#ee6c22'), STEEL = new THREE.Color(C.paint);
 const tc = new THREE.Color(), tc2 = new THREE.Color();
 function tempColor(z, f, g) {
   const s = Math.pow(clamp(z / 23.5, 0, 1), .85), u = clamp(.5 + (s - .5) * g, 0, 1);
   if (u < .5) tc.copy(GA).lerp(GM, u * 2); else tc.copy(GM).lerp(GB, (u - .5) * 2);
   return tc2.copy(STEEL).lerp(tc, f);
 }
-function defBox(S, p, b, seg) {
-  const g = boxG(...b, ...seg);
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
-  const m = addMesh(p, g, '#ffffff', { vc: true, edges: false, op: 1, metal: .02, rough: .72 }); m.frustumCulled = false;
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(boxLines(...b, 24), 3));
-  const lm = new THREE.LineBasicMaterial({ color: C.edge, transparent: true, opacity: .75 });
-  const ls = new THREE.LineSegments(lg, lm); ls.frustumCulled = false; addObj(p, ls, lm, C.edge, .75);
-  S.defs.push({ g, p0: g.attributes.position.array.slice(), vc: true }, { g: lg, p0: lg.attributes.position.array.slice() });
-  return m;
-}
 function applyDeform(S) {
   const a = S.params.tilt, f = S.params.field, gg = S.params.dT;
   const key = a.toFixed(4) + '|' + f.toFixed(3) + '|' + gg.toFixed(3);
-  if (key === S.defKey) return; S.defKey = key;
+  if (key === S.defKey) return; S.defKey = key; SH.dirty = true;
   for (const d of S.defs) {
     const pos = d.g.attributes.position, arr = pos.array, p0 = d.p0;
     for (let i = 0; i < arr.length; i += 3) { const q = deform(p0[i], p0[i + 1], p0[i + 2], a); arr[i] = q[0]; arr[i + 1] = q[1]; arr[i + 2] = q[2]; }
     pos.needsUpdate = true;
     if (d.vc) {
-      const col = d.g.attributes.color.array;
-      for (let i = 0; i < arr.length; i += 3) { const c = tempColor(p0[i + 2], f, gg); col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; }
+      const col = d.g.attributes.color.array, k = d.vk;
+      for (let i = 0; i < arr.length; i += 3) { const c = tempColor(p0[i + 2], f, gg); col[i] = c.r * k; col[i + 1] = c.g * k; col[i + 2] = c.b * k; }
       d.g.attributes.color.needsUpdate = true;
     }
   }
   for (const [p, c] of S.rigid) { const q = deform(c[0], c[1], c[2], a); p.spin.position.set(q[0] - c[0], q[1] - c[1], q[2] - c[2]); }
+}
+
+/* ================= 廠房：貼圖、環境光、燈光 ================= */
+const BG = '#dcdfdc';
+const TX = {
+  floor: () => canvasTex(512, 512, (x, w, h) => {                           // 環氧樹脂地坪：灰色、細斑點、淡刮痕
+    const R = rng(11); x.fillStyle = '#a9aca8'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6000; i++) { const v = R() < .5 ? 255 : 30; x.fillStyle = `rgba(${v},${v},${v},${.018 + R() * .03})`; x.beginPath(); x.arc(R() * w, R() * h, .5 + R() * 2.2, 0, TAU); x.fill(); }
+    x.lineWidth = 1.1;
+    for (let i = 0; i < 46; i++) { const x0 = R() * w, y0 = R() * h, an = R() * TAU, l = 18 + R() * 90; x.strokeStyle = `rgba(70,70,70,${.03 + R() * .04})`; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + Math.cos(an) * l, y0 + Math.sin(an) * l); x.stroke(); }
+  }, [18, 16]),
+  wall: () => canvasTex(128, 32, (x, w, h) => {                              // 鋼浪板牆：直向浪紋
+    x.fillStyle = '#dadbd7'; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(0,0,0,.07)'; x.fillRect(0, 0, 14, h); x.fillRect(64, 0, 14, h);
+    x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(14, 0, 4, h); x.fillRect(78, 0, 4, h);
+  }, [36, 1]),
+  win: () => canvasTex(256, 128, (x, w, h) => {                              // 高窗：玻璃＋窗框
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f7fafc'); g.addColorStop(1, '#dde7ee');
+    x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = '#626970';
+    x.fillRect(0, 0, w, 7); x.fillRect(0, h - 7, w, 7); x.fillRect(0, 0, 6, h); x.fillRect(w - 6, 0, 6, h); x.fillRect(w / 2 - 3, 0, 6, h); x.fillRect(0, h / 2 - 2, w, 4);
+  }),
+  stripe: () => canvasTex(64, 64, (x, w, h) => {                             // 黃黑警示斜紋
+    x.fillStyle = '#cfa640'; x.fillRect(0, 0, w, h); x.fillStyle = '#55595c';
+    for (let k = -2; k < 3; k++) { x.beginPath(); x.moveTo(k * 32, 0); x.lineTo(k * 32 + 16, 0); x.lineTo(k * 32 + 16 + h, h); x.lineTo(k * 32 + h, h); x.fill(); }
+  }, [1, 3]),
+  door: () => canvasTex(64, 64, (x, w, h) => {                               // 捲門：橫向條紋
+    x.fillStyle = '#b9bdbf'; x.fillRect(0, 0, w, h);
+    for (let k = 0; k < 8; k++) { x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(0, k * 8, w, 2); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, k * 8 + 2, w, 1); }
+  }, [1, 6]),
+  thread: () => canvasTex(32, 32, (x, w, h) => {                             // 螺桿牙紋
+    x.fillStyle = '#c4cacf'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(40,46,52,.55)'; x.lineWidth = 5;
+    for (let k = -1; k < 2; k++) { x.beginPath(); x.moveTo(0, k * h + h * .2); x.lineTo(w, k * h + h * .8); x.stroke(); }
+  }, [1, 170]),
+  blob: () => canvasTex(128, 128, (x, w, h) => {                             // 接地陰影
+    const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(.55, 'rgba(0,0,0,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }),
+  air: () => canvasTex(512, 512, (x, w, h) => {                              // 廠房溫度背板
+    const gr = x.createLinearGradient(0, h, 0, 0);
+    gr.addColorStop(0, 'rgba(47,125,192,.34)'); gr.addColorStop(.5, 'rgba(207,200,194,.16)'); gr.addColorStop(1, 'rgba(229,112,46,.38)');
+    x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(22,34,46,.4)'; x.lineWidth = 2; x.setLineDash([10, 8]);
+    for (const zz of [10, 20]) { const yy = h - zz / 28 * h; x.beginPath(); x.moveTo(0, yy); x.lineTo(w, yy); x.stroke(); }
+  }),
+  chill: () => canvasTex(128, 96, (x, w, h) => {                             // 冷卻機面板：設定水溫
+    x.fillStyle = '#12171c'; x.fillRect(0, 0, w, h); x.fillStyle = '#ff5a3c'; x.font = 'bold 44px "Roboto Mono",monospace'; x.textAlign = 'center';
+    x.fillText('21.0', w / 2, 52); x.fillStyle = '#7fd38a'; x.font = 'bold 18px "Roboto Mono",monospace'; x.fillText('SET °C', w / 2, 82);
+  }),
+  gauge: () => canvasTex(128, 128, (x, w, h) => {                            // 壓力錶
+    x.fillStyle = '#f4f4f1'; x.beginPath(); x.arc(64, 64, 62, 0, TAU); x.fill(); x.strokeStyle = '#20252a'; x.lineWidth = 3;
+    for (let k = 0; k <= 10; k++) { const an = Math.PI * (.75 + 1.5 * k / 10); x.beginPath(); x.moveTo(64 + Math.cos(an) * 46, 64 + Math.sin(an) * 46); x.lineTo(64 + Math.cos(an) * 56, 64 + Math.sin(an) * 56); x.stroke(); }
+    x.strokeStyle = '#c0392b'; x.lineWidth = 4; x.beginPath(); x.moveTo(64, 64); x.lineTo(64 + Math.cos(Math.PI * 1.55) * 44, 64 + Math.sin(Math.PI * 1.55) * 44); x.stroke();
+  }),
+};
+const tex = k => cached('tx_' + k, TX[k]);
+/* 環境反射：用簡單的廠房（灰牆＋天花燈＋高窗）做 PMREM，只算一次 */
+function envTexture() {
+  return cached('env', () => {
+    const sc = new THREE.Scene(), bx = new THREE.BoxGeometry(1, 1, 1);
+    const room = new THREE.Mesh(bx, new THREE.MeshBasicMaterial({ color: '#8e908d', side: THREE.BackSide })); room.scale.set(84, 72, 40); room.position.z = 14; sc.add(room);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(84, 72), new THREE.MeshBasicMaterial({ color: '#6a6c69' })); fl.position.z = -5.9; sc.add(fl);
+    const lamp = new THREE.MeshBasicMaterial({ color: '#ffffff' }); lamp.color.multiplyScalar(6);
+    for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.8), lamp); m.rotation.x = Math.PI; m.position.set(i * 15, j * 20, 33.6); sc.add(m); }
+    const wm = new THREE.MeshBasicMaterial({ color: '#eef4fb', side: THREE.DoubleSide }); wm.color.multiplyScalar(3.2);
+    const w1 = new THREE.Mesh(new THREE.PlaneGeometry(70, 6), wm); w1.rotation.x = Math.PI / 2; w1.position.set(0, 35.8, 22); sc.add(w1);
+    const w2 = new THREE.Mesh(new THREE.PlaneGeometry(6, 58), wm); w2.rotation.y = Math.PI / 2; w2.position.set(-41.8, 0, 22); sc.add(w2);
+    const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(sc, .04); pm.dispose(); return rt.texture;
+  });
+}
+function setupScene3(S) {
+  const sc = S.scene3;
+  sc.background = new THREE.Color(BG); sc.fog = new THREE.Fog(BG, 70, 240); sc.environment = envTexture();
+  const hemi = new THREE.HemisphereLight(0xf3f5f7, 0x8f8b84, .6); hemi.position.set(0, 0, 1); sc.add(hemi);
+  const key = new THREE.DirectionalLight(0xfff5e8, 2.2); key.position.set(19, -27, 48); key.target.position.set(3, 0, 8);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -34, right: 34, top: 30, bottom: -30, near: 10, far: 130 }); key.shadow.camera.updateProjectionMatrix();
+  key.shadow.bias = -.0005; key.shadow.normalBias = .035; sc.add(key, key.target);
+  const fill = new THREE.DirectionalLight(0xe0e9f5, .5); fill.position.set(-32, 30, 22); sc.add(fill);
+}
+/* 廠房本體（各頁共用幾何與材質，不參與聚焦淡出） */
+function makeEnvSet() {
+  const std = (c, r = .7, m = .05, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
+  const mats = {
+    floor: std('#ffffff', .52, 0, { map: tex('floor'), envMapIntensity: .55 }), joint: std('#8c8f8b', .85), yellow: std('#d8aa2d', .6),
+    wall: std('#ffffff', .75, .05, { map: tex('wall'), envMapIntensity: .5 }), dado: std('#9ea29f', .9), ceil: std('#d3d5d2', 1),
+    win: new THREE.MeshBasicMaterial({ map: tex('win'), toneMapped: false }), col: std('#7f92a4', .55, .25),
+    hazard: std('#ffffff', .6, 0, { map: tex('stripe') }), door: std('#ffffff', .6, .3, { map: tex('door') }),
+    mbody: std('#e4e5e1', .5, .1), mglass: std('#28333d', .12, .4), mdark: std('#30363c', .6, .2), mblue: std('#2f6fae', .5, .1),
+    rackU: std('#5a7290', .55, .3), rackB: std('#b98458', .55, .2), wood: std('#ad8f68', .85), carton: std('#bcae90', .9),
+    red: std('#b23a31', .45, .1), black: std('#25292d', .6, .2), steel: std('#aab1b7', .35, .75), green: std('#3fa45b', .4, 0, { emissive: '#1d6b33' }),
+    amber: std('#e3962d', .4, 0, { emissive: '#7a4a10' }), stop: std('#c0392b', .4, 0)
+  };
+  const L = [];
+  const push = (geos, m, recv) => L.push([Array.isArray(geos) ? mergeG(geos) : geos, m, recv]);
+  const pl = (w, h) => new THREE.PlaneGeometry(w, h);
+  /* 地坪、伸縮縫、安全線、天花板 */
+  push(pl(180, 160), 'floor', true);
+  const jt = [];
+  for (let x = -60; x <= 60; x += 30) jt.push(pl(.1, 160).translate(x, 0, .004));
+  for (let y = -60; y <= 60; y += 30) jt.push(pl(180, .1).translate(0, y, .004));
+  push(jt, 'joint', true);
+  const yl = [], rect = (x0, x1, y0, y1, w) => yl.push(pl(x1 - x0 + w, w).translate((x0 + x1) / 2, y0, .006), pl(x1 - x0 + w, w).translate((x0 + x1) / 2, y1, .006), pl(w, y1 - y0 - w).translate(x0, (y0 + y1) / 2, .006), pl(w, y1 - y0 - w).translate(x1, (y0 + y1) / 2, .006));
+  rect(-16, 30, -18, 15, .8);
+  for (const y of [-28, -40]) yl.push(pl(180, .8).translate(0, y, .006));
+  push(yl, 'yellow', true);
+  push(pl(180, 160).rotateX(Math.PI).translate(0, 0, 100), 'ceil');
+  /* 牆：後、前、左、右（面向室內）＋下緣腰帶 */
+  push(pl(180, 100).rotateX(Math.PI / 2).translate(0, 80, 50), 'wall');
+  push(pl(180, 100).rotateX(-Math.PI / 2).translate(0, -80, 50), 'wall');
+  push(pl(160, 100).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(-90, 0, 50), 'wall');
+  push(pl(160, 100).rotateX(Math.PI / 2).rotateZ(-Math.PI / 2).translate(90, 0, 50), 'wall');
+  push([pl(180, 10).rotateX(Math.PI / 2).translate(0, 79.9, 5), pl(180, 10).rotateX(-Math.PI / 2).translate(0, -79.9, 5),
+    pl(160, 10).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(-89.9, 0, 5), pl(160, 10).rotateX(Math.PI / 2).rotateZ(-Math.PI / 2).translate(89.9, 0, 5)], 'dado');
+  /* 高窗（貼圖每 12 單位一扇） */
+  const win = [], wseg = (w, place) => { const g = pl(w, 12); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / 12); win.push(place(g)); };
+  for (const [a, b] of [[-86, -63], [-57, -3], [3, 57], [63, 86]]) {
+    wseg(b - a, g => g.rotateX(Math.PI / 2).translate((a + b) / 2, 79.8, 40));
+    wseg(b - a, g => g.rotateX(-Math.PI / 2).rotateZ(Math.PI).translate((a + b) / 2, -79.8, 40));
+  }
+  for (const [a, b] of [[-76, -43], [-37, 17], [23, 76]]) wseg(b - a, g => g.rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(-89.8, (a + b) / 2, 40));
+  push(win, 'win');
+  /* 右牆捲門＋黃黑護欄 */
+  push(pl(26, 44).rotateX(Math.PI / 2).rotateZ(-Math.PI / 2).translate(89.8, 0, 22), 'door');
+  /* 鋼柱（H 型鋼）＋底部黃黑護套 */
+  const hc = [], hz = [];
+  const Hcol = (x, y, alongX) => {
+    const f = 3, t = .32, wb = .26;
+    if (alongX) hc.push(boxG(x - f / 2, x + f / 2, y - f / 2, y - f / 2 + t, 0, 100), boxG(x - f / 2, x + f / 2, y + f / 2 - t, y + f / 2, 0, 100), boxG(x - wb / 2, x + wb / 2, y - f / 2, y + f / 2, 0, 100));
+    else hc.push(boxG(x - f / 2, x - f / 2 + t, y - f / 2, y + f / 2, 0, 100), boxG(x + f / 2 - t, x + f / 2, y - f / 2, y + f / 2, 0, 100), boxG(x - f / 2, x + f / 2, y - wb / 2, y + wb / 2, 0, 100));
+    hz.push(boxG(x - 1.75, x + 1.75, y - 1.75, y + 1.75, 0, 12));
+  };
+  for (const x of [-45, 45]) { Hcol(x, 78.3, true); Hcol(x, -78.3, true); }
+  for (const y of [-40, 20]) { Hcol(-88.3, y, false); Hcol(88.3, y, false); }
+  for (const y of [-14, 14]) hz.push(boxG(87.6, 89.6, y - 1, y + 1, 0, 10));
+  push(hc, 'col'); push(hz, 'hazard');
+  /* 背景：兩台立式綜合加工機、貨架、工作台、工具櫃、滅火器 */
+  const mb = [], mg = [], md = [], mbl = [], lg = [], la = [], lr = [];
+  for (const x0 of [-56, -42]) {
+    mb.push(boxG(x0 - 3.2, x0 + 3.2, 58, 64, 0, 7.6), boxG(x0 + 3.2, x0 + 4.6, 58.6, 63, 0, 9.4));
+    mg.push(boxG(x0 - 2.2, x0 + 1.4, 57.94, 58, 2.6, 6.6));
+    md.push(boxG(x0 + 3.3, x0 + 4.5, 58.5, 58.62, 6.2, 8.6), boxG(x0 - 3.2, x0 + 3.2, 57.96, 58.02, 0, .9));
+    mbl.push(boxG(x0 - 3.2, x0 + 3.2, 57.95, 58.01, 7.0, 7.45));
+    md.push(cyl(.16, 1.0, 'z', [x0 - 2.6, 61, 8.1], 12));
+    lg.push(cyl(.26, .45, 'z', [x0 - 2.6, 61, 8.8], 16)); la.push(cyl(.26, .45, 'z', [x0 - 2.6, 61, 9.25], 16)); lr.push(cyl(.26, .45, 'z', [x0 - 2.6, 61, 9.7], 16));
+  }
+  push(mb, 'mbody'); push(mg, 'mglass'); push(md, 'mdark'); push(mbl, 'mblue'); push(lg, 'green'); push(la, 'amber'); push(lr, 'stop');
+  const ru = [], rb = [], wd = [], ct = [];
+  for (const x of [34, 44.7, 55.3, 66]) for (const y of [72.4, 77.2]) ru.push(boxG(x - .2, x + .2, y - .2, y + .2, 0, 28));
+  for (const z of [1.2, 10.4, 19.6]) for (let k = 0; k < 3; k++) for (const y of [72.4, 77.2]) rb.push(boxG(34 + k * 10.67, 44.7 + k * 10.67, y - .15, y + .15, z, z + .7));
+  for (const z of [1.9, 11.1, 20.3]) for (let k = 0; k < 3; k++) {
+    const xa = 34.8 + k * 10.67; wd.push(boxG(xa, xa + 4.4, 72.6, 77, z, z + .55), boxG(xa + 5.1, xa + 9.5, 72.6, 77, z, z + .55));
+    if ((k + Math.round(z)) % 3) ct.push(boxG(xa + .2, xa + 4.2, 72.8, 76.8, z + .55, z + 3.6));
+    if ((k * 2 + Math.round(z)) % 4) ct.push(boxG(xa + 5.3, xa + 9.3, 73.0, 76.6, z + .55, z + 2.9));
+  }
+  push(ru, 'rackU'); push(rb, 'rackB'); push(wd, 'wood'); push(ct, 'carton');
+  push([boxG(-87.5, -82.5, -22, -8, 8.4, 9.0), boxG(-87.2, -86.8, -21.6, -21.2, 0, 8.4), boxG(-83.2, -82.8, -21.6, -21.2, 0, 8.4), boxG(-87.2, -86.8, -8.8, -8.4, 0, 8.4), boxG(-83.2, -82.8, -8.8, -8.4, 0, 8.4)], 'steel');
+  push([boxG(-85.6, -83.6, -17, -15, 9.0, 10.3)], 'black');
+  push([boxG(-88.4, -83.4, 4, 11, 0, 10.5)], 'red');
+  push([cyl(.55, 3.2, 'z', [-86.4, 22.6, 3.4], 16)], 'red');
+  return { L, mats };
+}
+function buildFactory(S) {
+  const E = cached('envset', makeEnvSet), g = new THREE.Group();
+  for (const [geo, m, recv] of E.L) { const mesh = new THREE.Mesh(geo, E.mats[m]); mesh.receiveShadow = !!recv; mesh.matrixAutoUpdate = false; g.add(mesh); }
+  S.world.add(g);
+}
+
+/* ---------- 控制箱螢幕（依狀態更新） ---------- */
+function hmiDraw(S, act, Tu, Tl) {
+  const h = S.hmi, x = h.x, w = 256, ht = 220, key = (act ? 1 : 0) + '|' + Tu.toFixed(2) + '|' + Tl.toFixed(2);
+  if (key === h.key && !h.force) return; h.key = key; h.force = false;
+  const F = s => `${s}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+  x.fillStyle = '#0d1822'; x.fillRect(0, 0, w, ht);
+  x.fillStyle = act ? '#c4561a' : '#1d6b52'; x.fillRect(0, 0, w, 42);
+  x.fillStyle = '#ffffff'; x.font = 'bold ' + F(22); x.textBaseline = 'middle'; x.fillText('均溫控制', 12, 22);
+  x.textAlign = 'right'; x.font = F(18); x.fillText(act ? '加大冷卻' : '監測中', w - 10, 22); x.textAlign = 'left';
+  const row = (t, v, y, c) => { x.fillStyle = '#9fb3c4'; x.font = F(19); x.fillText(t, 14, y); x.fillStyle = c; x.font = 'bold 26px "Roboto Mono",monospace'; x.textAlign = 'right'; x.fillText(v, w - 14, y); x.textAlign = 'left'; };
+  row('T上', Tu.toFixed(2), 72, '#ffb38a'); row('T下', Tl.toFixed(2), 108, '#9cc9f2'); row('ΔT', (Tu - Tl).toFixed(2), 146, act ? '#ffd166' : '#d6f5e3');
+  const q = S.params, bar = (y, v, t) => { x.fillStyle = '#9fb3c4'; x.font = F(16); x.fillText(t, 14, y); x.fillStyle = '#1b2c3a'; x.fillRect(64, y - 8, 176, 16); x.fillStyle = '#3b8fe0'; x.fillRect(64, y - 8, 176 * clamp(v, 0, 1), 16); };
+  bar(180, q.qU, '上部'); bar(204, q.qL, '下部');
+  h.tex.needsUpdate = true;
 }
 
 /* ---------- 控制邏輯示意（數值為設定的示意值，非實測） ---------- */
@@ -622,13 +906,13 @@ const LAB_G = {
   air0: { p: 'air', at: [-19, 8, .4], t: '地面 22 °C', dx: -30, dy: -22 },
   air1: { p: 'air', at: [-19, 8, 10], t: '＋1 °C（100 cm）', dx: -30, dy: -22 },
   air2: { p: 'air', at: [-19, 8, 20], t: '＋2 °C（200 cm）', dx: -30, dy: -22, hot: true },
-  s21: { p: 'sensU', at: [10.5, 0, 24.3], t: '21 第一溫度感測器', s: '橫樑上部，量 T上', dx: 20, dy: -64 },
-  s22: { p: 'sensL', at: [-8.25, -3.05, 1.8], t: '22 第二溫度感測器', s: '立柱下段，量 T下', dx: -70, dy: 34 },
+  s21: { p: 'sensU', at: [10.5, 0, 24.35], t: '21 第一溫度感測器', s: '橫樑上部，量 T上', dx: 20, dy: -64 },
+  s22: { p: 'sensL', at: [-8.25, -3.2, 1.8], t: '22 第二溫度感測器', s: '立柱下段，量 T下', dx: -70, dy: 34 },
   m31: { p: 'plateFront', at: [-5, -2.97, 21.6], t: '31 上部溫控模組', s: '橫樑正面＋頂面（點位 9、11）', dx: -60, dy: -92 },
   m32: { p: 'plateL', at: [-9.75, -2.72, 8.25], t: '32 下部溫控模組', s: '兩立柱正面（點位 1、5）', dx: -70, dy: 36 },
-  w33: { p: 'pipe', at: [14.5, -3.4, 12], t: '33 水路', s: '冷卻水送到上下模組', dx: 40, dy: -10 },
+  w33: { p: 'pipe', at: [10.62, -1.0, 12], t: '33 水路', s: '冷卻水送到上下模組', dx: 40, dy: -10 },
   c40: { p: 'ctrl', at: [19.5, -1.2, 19], t: '40 控制單元', s: '算 ΔT，分別控制上下', dx: -60, dy: 64 },
-  u50: { p: 'supply', at: [19, -3, 3.6], t: '50 冷卻水供應單元', s: '冷卻機、泵、比例閥', dx: -30, dy: 64 },
+  u50: { p: 'supply', at: [19.2, -2.8, 3.6], t: '50 冷卻水供應單元', s: '冷卻機、泵、比例閥', dx: -30, dy: 64 },
   p9: { p: 'pts', at: [-3.6, -3.05, 20.75], t: '點位 9', s: '橫樑正面', dx: -70, dy: -30 },
   p11: { p: 'pts', at: [-3.6, 0, 23.9], t: '點位 11', s: '橫樑頂面', dx: -40, dy: -62 },
   p1: { p: 'pts', at: [-8.25, -2.8, 9.6], t: '點位 1', s: '左立柱正面', dx: -70, dy: 0 },
@@ -639,6 +923,236 @@ const LAB_G = {
   gen: { p: 'plateFront', at: [-5, -2.97, 21.6], t: '「溫控模組」＝上位用語', s: '實施例是水冷板，範圍不限於水冷板', dx: -60, dy: -92, hot: true },
 };
 
+/* ================= 機台各部 ================= */
+const M4 = new THREE.Matrix4(), tmpP = new THREE.Vector3();
+function blob(p, x0, x1, y0, y1, op = .55) {             // 接地陰影（跟著零件淡出）
+  return addMesh(p, new THREE.PlaneGeometry(x1 - x0, y1 - y0).translate((x0 + x1) / 2, (y0 + y1) / 2, .012), '#000000', { map: tex('blob'), op, edges: false, cast: false, recv: false, noDepth: true, rough: 1, metal: 0 });
+}
+function buildBeam(S) {
+  const p = part(S, 'beam');
+  defMesh(S, p, rbox([-17, 17, -2.75, 2.75, 17.5, 23.5], { r: .45, bv: .16, axis: 'x', steps: 68, seg: 5 }), C.paint, { vc: true, rough: .6, metal: .05, edges: false, env: .6 });
+  for (const zc of [22.75, 18.25]) defMesh(S, p, boxG(-16.6, 16.6, -3.07, -2.75, zc - .2, zc + .2, 66, 1, 1), C.rail, { metal: .85, rough: .3, edges: false, env: 1.2 });
+  const bolts = [];
+  for (const zc of [22.75, 18.25]) for (let x = -16.2; x <= 16.25; x += .6) bolts.push(cyl(.075, .03, 'y', [x, -3.08, zc], 8));
+  defMesh(S, p, mergeG(bolts), '#2b3035', { edges: false, metal: .6, rough: .5, cast: false });
+  defMesh(S, p, cyl(.2, 33.4, 'x', [-.2, -3.42, 20.5], 18, undefined, 66), '#c4cacf', { metal: .9, rough: .26, edges: false, map: tex('thread') });
+  defMesh(S, p, mergeG([rbox([-16.95, -15.95, -3.95, -2.75, 19.85, 21.15], { r: .1, bv: .05, axis: 'y' }), rbox([15.7, 16.55, -3.85, -2.75, 19.9, 21.1], { r: .1, bv: .05, axis: 'y' })]), '#3d434a', { metal: .4, rough: .45, edges: false });
+  defMesh(S, p, mergeG([rbox([-17.45, -16.98, -4.4, -2.6, 19.5, 21.5], { r: .08, bv: .04, axis: 'x' }), cyl(.42, .72, 'x', [-17.8, -3.42, 20.5], 24),
+    cyl(.52, .16, 'x', [-18.22, -3.42, 20.5], 24), rbox([-20.15, -18.3, -4.16, -2.68, 19.76, 21.24], { r: .18, bv: .1, axis: 'x' }),
+    cyl(.44, .45, 'x', [-20.38, -3.42, 20.5], 24), rbox([-19.7, -19.0, -3.72, -3.12, 21.24, 21.62], { r: .04, bv: .02, axis: 'z' })]), C.black, { metal: .45, rough: .45, edges: false });
+  const eyes = [];
+  for (const x of [-13.5, 13.5]) eyes.push(new THREE.TorusGeometry(.32, .09, 8, 18).rotateX(Math.PI / 2).translate(x, 0, 24.0), cyl(.17, .26, 'z', [x, 0, 23.62], 10));
+  defMesh(S, p, mergeG(eyes), '#3a3f44', { metal: .5, rough: .4, edges: false });
+}
+function buildColumns(S) {
+  for (const [name, sx] of [['colL', -1], ['colR', 1]]) {
+    const p = part(S, name), xc = sx * XC, xo = xc + sx * 2;
+    defMesh(S, p, rbox([xc - 2, xc + 2, -2.5, 2.5, .85, 17.5], { r: .4, bv: .14, axis: 'z', steps: 26, seg: 5 }), C.paint, { vc: true, rough: .6, metal: .05, edges: false, env: .6 });
+    const px0 = sx < 0 ? -10.85 : 6.05, px1 = sx < 0 ? -6.05 : 10.85;
+    defMesh(S, p, rbox([px0, px1, -3.05, 3.05, .25, .85], { r: .25, bv: .1, axis: 'z' }), C.paint, { vc: true, vk: .9, rough: .65, edges: false, env: .6 });
+    const hw = [];
+    for (const y of [-2.6, 2.6]) for (const x of [px0 + .45, px1 - .45]) hw.push(cyl(.3, .25, 'z', [x, y, .125], 16));
+    const xOut = sx < 0 ? px0 + .38 : px1 - .38, xIn = sx < 0 ? px1 - .95 : px0 + .95;
+    for (const y of [-2.78, 2.78]) for (const x of [xOut, xIn]) hw.push(cyl(.17, .16, 'z', [x, y, .93], 6));
+    defMesh(S, p, mergeG(hw), '#2f3439', { metal: .5, rough: .5, edges: false });
+    const cov = [], cb = [];
+    for (const [z0, z1] of [[3.2, 7.8], [10.2, 14.8]]) {
+      cov.push(rbox(sx < 0 ? [xo - .07, xo + .01, -1.7, 1.7, z0, z1] : [xo - .01, xo + .07, -1.7, 1.7, z0, z1], { r: .12, bv: .025, axis: 'x' }));
+      for (const z of [z0 + .3, z1 - .3]) for (const y of [-1.4, 0, 1.4]) cb.push(cyl(.07, .05, 'x', [xo + sx * .09, y, z], 6));
+    }
+    defMesh(S, p, mergeG(cov), C.paint, { vc: true, vk: .93, rough: .5, edges: false, env: .6 });
+    defMesh(S, p, mergeG(cb), '#2f3439', { edges: false, metal: .5, rough: .5, cast: false });
+    blob(p, xc - 3.6, xc + 3.6, -4.4, 4.4, .5);
+  }
+}
+function buildRam(S) {
+  const p = part(S, 'ram');
+  const blk = [];
+  for (const zc of [22.75, 18.25]) for (const x of [-1.35, 1.35]) blk.push(rbox([x - .6, x + .6, -3.36, -3.05, zc - .38, zc + .38], { r: .06, bv: .03, axis: 'y' }));
+  addMesh(p, mergeG(blk), '#4a5057', { metal: .7, rough: .35, edges: false });
+  addMesh(p, rbox([-2.25, 2.25, -5.35, -3.36, 17.25, 23.45], { r: .28, bv: .12, axis: 'z' }), C.head, { metal: .2, rough: .48, edges: false });
+  addMesh(p, rbox([-1.0, 1.0, -5.15, -3.55, 12.35, 25.0], { r: .16, bv: .08, axis: 'z' }), C.head2, { metal: .25, rough: .42, edges: false });
+  addMesh(p, mergeG([rbox([-.62, .62, -4.97, -3.73, 25.0, 26.55], { r: .14, bv: .08, axis: 'z' }), cyl(.42, .3, 'z', [0, -4.35, 26.7], 22),
+    rbox([-.25, .25, -4.1, -3.6, 26.0, 26.4], { r: .04, bv: .02, axis: 'z' })]), C.black, { metal: .45, rough: .45, edges: false });
+  addMesh(p, mergeG([cyl(.27, 2.0, 'z', [-1.6, -4.45, 24.45], 18), cyl(.27, 2.0, 'z', [1.6, -4.45, 24.45], 18)]), '#3b4249', { metal: .55, rough: .35, edges: false });
+  addMesh(p, mergeG([-1.6, 1.6].flatMap(x => [cyl(.1, .75, 'z', [x, -4.45, 25.8], 12), cyl(.2, .14, 'z', [x, -4.45, 26.2], 14)])), '#d5dade', { metal: .95, rough: .15, edges: false });
+  addMesh(p, mergeG([cyl(.66, .5, 'z', [0, -4.35, 12.1], 28), cyl(.72, .1, 'z', [0, -4.35, 12.38], 28), cyl(.42, .1, 'z', [0, -4.35, 11.8], 24)]), '#1f2327', { metal: .5, rough: .38, edges: false });
+  addMesh(p, mergeG([cyl(.2, .5, 'z', [0, -4.35, 11.5], 24, .33), cyl(.4, .12, 'z', [0, -4.35, 11.2], 24), cyl(.26, .2, 'z', [0, -4.35, 11.04], 20)]), '#b9c0c6', { metal: .9, rough: .25, edges: false });
+  addMesh(p, cyl(.12, 1.25, 'z', [0, -4.35, 10.32], 16), '#7d858c', { metal: .85, rough: .3, edges: false });
+  S.rigid.push([p, [0, -3.9, 18]]);
+}
+function buildBed(S) {
+  const p = part(S, 'bed');
+  const pads = []; for (const x of [-4.2, 4.2]) for (const y of [-9, 0, 9]) pads.push(cyl(.36, .3, 'z', [x, y, .15], 16));
+  addMesh(p, mergeG(pads), '#2f3439', { edges: false, metal: .5, rough: .5 });
+  addMesh(p, rbox([-4.9, 4.9, -11.2, 11.2, .3, 1.55], { r: .3, bv: .12, axis: 'y' }), C.paint2, { rough: .6, metal: .05, edges: false });
+  const tr = [];
+  for (const s of [-1, 1]) tr.push(boxG(s < 0 ? -5.92 : 4.9, s < 0 ? -4.9 : 5.92, -11.2, 11.2, .35, 1.05), boxG(s < 0 ? -6.0 : 5.9, s < 0 ? -5.9 : 6.0, -11.2, 11.2, 1.05, 1.62));
+  addMesh(p, mergeG(tr), '#8f969c', { metal: .55, rough: .4, edges: false });
+  addMesh(p, mergeG([cyl(.26, 22.3, 'y', [-5.42, 0, 1.15], 16), cyl(.26, 22.3, 'y', [5.42, 0, 1.15], 16)]), '#666d74', { metal: .7, rough: .35, edges: false, map: tex('thread') });
+  const tg = [], tb = [];
+  for (const x of [-3.3, 0, 3.3]) { tg.push(boxG(x - .2, x + .2, -11.0, 11.0, 1.55, 1.82)); for (const y of [-3.6, 3.6]) tb.push(boxG(x - .32, x + .32, y - .7, y + .7, 1.6, 1.95)); }
+  addMesh(p, mergeG(tg), C.rail, { metal: .85, rough: .3, edges: false }); addMesh(p, mergeG(tb), '#4a5057', { metal: .7, rough: .35, edges: false });
+  addMesh(p, rbox([-4.4, 4.4, -5.0, 5.0, 1.95, 2.7], { r: .12, bv: .06, axis: 'y' }), C.mach, { metal: .45, rough: .42, edges: false });
+  const sl = []; for (const x of [-3.2, -1.6, 0, 1.6, 3.2]) sl.push(boxG(x - .13, x + .13, -4.98, 4.98, 2.7, 2.714));
+  addMesh(p, mergeG(sl), '#2b3035', { edges: false, rough: .7, metal: .2, cast: false });
+  const cv = [];                                         // 伸縮護罩（前後各 4 節）
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
+    const top = 2.1 - k * .05, hw = 4.66 - k * .05, tw = 3.9 - k * .05, ya = 5.0 + k * 1.55 - .03, yb = 5.0 + (k + 1) * 1.55 + .02;
+    const sh = new THREE.Shape([new THREE.Vector2(-hw, 1.55), new THREE.Vector2(hw, 1.55), new THREE.Vector2(hw, top - .34), new THREE.Vector2(tw, top), new THREE.Vector2(-tw, top), new THREE.Vector2(-hw, top - .34)]);
+    cv.push(s < 0 ? extY(sh, -yb, -ya) : extY(sh, ya, yb));
+  }
+  addMesh(p, mergeG(cv), C.brush, { metal: .78, rough: .3, edge: '#5d666e', eop: .35, ang: 20 });
+  const fr = rr(-2.6, 2.6, -3.2, 2.2, .05); fr.holes.push(rr(-1.5, 1.5, -2.0, 1.0, .25));   // 工件：凹槽已加工一半
+  const frame = new THREE.ExtrudeGeometry(fr, { depth: .4, steps: 1, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, 3.2);
+  addMesh(p, mergeG([boxG(-2.6, 2.6, -3.2, 2.2, 2.7, 3.2), creaseNormals(frame)]), '#a9b1b8', { metal: .75, rough: .28, edges: false });
+  const cl = [];
+  for (const s of [-1, 1]) for (const y of [-2.2, 1.2]) {
+    cl.push(boxG(s * 3.25 - .3, s * 3.25 + .3, y - .3, y + .3, 2.7, 3.6), boxG(Math.min(s * 2.2, s * 3.55), Math.max(s * 2.2, s * 3.55), y - .16, y + .16, 3.6, 3.72));
+    cl.push(cyl(.08, 1.3, 'z', [s * 2.9, y, 3.35], 10), cyl(.15, .16, 'z', [s * 2.9, y, 3.8], 6));
+  }
+  addMesh(p, mergeG(cl), '#2b3035', { metal: .5, rough: .45, edges: false });
+  blob(p, -7.2, 7.2, -13.5, 13.5, .55);
+}
+/* 水冷板 31／32：鋁板＋蛇形水管＋導熱墊 */
+function buildPlates(S) {
+  const PL = (name, b, anchor, zone, face, inlet) => {
+    const p = part(S, name), [x0, x1, y0, y1, z0, z1] = b; S.rigid.push([p, anchor]);
+    const pad = face === 'y' ? boxG(x0 - .07, x1 + .07, y1 - .05, y1, z0 - .07, z1 + .07) : boxG(x0 - .07, x1 + .07, y0 - .07, y1 + .07, z0, z0 + .05);
+    addMesh(p, pad, '#32373c', { rough: .9, metal: 0, edges: false });
+    const body = face === 'y' ? boxG(x0, x1, y0, y1 - .05, z0, z1) : boxG(x0, x1, y0, y1, z0 + .05, z1);
+    const m = addMesh(p, body, '#7fa9d1', { metal: .5, rough: .32, edge: '#1f4f7c', eop: .55 });
+    S.plates.push({ rec: m.userData.rec, zone });
+    const n = 4, pts = [inlet];                          // 蛇形管：從進水口開始來回
+    for (let k = 0; k <= n; k++) {
+      const f = .15 + .7 * k / n, dir = k % 2 === 0;
+      if (face === 'y') {
+        const z = zone === 'U' ? lerp(z1, z0, f) : lerp(z0, z1, f), y = y0 - .07, xa = inlet[0] > (x0 + x1) / 2 ? x1 - .35 : x0 + .35, xb = xa === x1 - .35 ? x0 + .35 : x1 - .35;
+        pts.push(dir ? [xa, y, z] : [xb, y, z], dir ? [xb, y, z] : [xa, y, z]);
+      } else {
+        const y = lerp(y1, y0, f), z = z1 + .07, xa = x1 - .35, xb = x0 + .35;
+        pts.push(dir ? [xa, y, z] : [xb, y, z], dir ? [xb, y, z] : [xa, y, z]);
+      }
+    }
+    const last = pts[pts.length - 1], out = face === 'y' ? [last[0], last[1], zone === 'U' ? z0 - .25 : z1 + .25] : [last[0], y0 - .25, last[2]];
+    pts.push(out);
+    const sp = face === 'y' ? (z1 - z0) * .7 / n : (y1 - y0) * .7 / n;
+    addMesh(p, new THREE.TubeGeometry(roundPath(pts, sp / 2 - .01), 220, .07, 8), C.alu, { metal: .85, rough: .28, edges: false });
+    const fit2 = [inlet, out].map(q => cyl(.12, .26, face === 'y' && zone === 'L' ? 'z' : face === 'y' ? 'x' : 'y', q, 12));
+    addMesh(p, mergeG(fit2), C.brass, { metal: .8, rough: .35, edges: false });
+  };
+  PL('plateFront', [-5.5, 5.5, -2.97, -2.75, 19.1, 22.4], [0, -2.86, 20.75], 'U', 'y', [5.62, -3.04, 21.9]);
+  PL('plateTop', [-5.5, 5.5, -1.6, 1.6, 23.5, 23.72], [0, 0, 23.6], 'U', 'z', [5.15, 1.72, 23.79]);
+  PL('plateL', [-9.75, -6.75, -2.72, -2.5, 6.0, 10.5], [-8.25, -2.6, 8.25], 'L', 'y', [-9.4, -2.79, 5.88]);
+  PL('plateR', [6.75, 9.75, -2.72, -2.5, 6.0, 10.5], [8.25, -2.6, 8.25], 'L', 'y', [9.4, -2.79, 5.88]);
+}
+function buildSensors(S) {
+  const su = part(S, 'sensU');
+  addMesh(su, cyl(.4, .1, 'z', [10.5, 0, 23.55], 24), '#3a4046', { edges: false, metal: .5, rough: .4 });
+  addMesh(su, cyl(.25, .42, 'z', [10.5, 0, 23.81], 20), '#c9ced3', { edges: false, metal: .85, rough: .25 });
+  addMesh(su, mergeG([cyl(.28, .14, 'z', [10.5, 0, 24.09], 20), new THREE.SphereGeometry(.28, 20, 8, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(10.5, 0, 24.16)]), C.probe, { metal: .1, rough: .45, gcol: '#ff9a4d', ol: [10.04, 10.96, -.46, .46, 23.46, 24.5] });
+  addMesh(su, cyl(.09, .34, 'x', [10.86, 0, 23.86], 10), '#24282c', { edges: false });
+  S.rigid.push([su, [10.5, 0, 23.6]]);
+  const sl = part(S, 'sensL');
+  addMesh(sl, cyl(.4, .1, 'y', [-8.25, -2.55, 1.8], 24), '#3a4046', { edges: false, metal: .5, rough: .4 });
+  addMesh(sl, cyl(.25, .42, 'y', [-8.25, -2.81, 1.8], 20), '#c9ced3', { edges: false, metal: .85, rough: .25 });
+  addMesh(sl, mergeG([cyl(.28, .14, 'y', [-8.25, -3.09, 1.8], 20), new THREE.SphereGeometry(.28, 20, 8, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI).translate(-8.25, -3.16, 1.8)]), C.probe, { metal: .1, rough: .45, gcol: '#ff9a4d', ol: [-8.71, -7.79, -3.5, -2.46, 1.34, 2.26] });
+  addMesh(sl, cyl(.09, .34, 'z', [-8.25, -2.81, 1.47], 10), '#24282c', { edges: false });
+  S.rigid.push([sl, [-8.25, -2.6, 1.8]]);
+}
+/* 50 冷卻水供應單元：冷卻機（百葉、面板、風扇）＋側面比例閥 */
+function buildSupply(S) {
+  const p = part(S, 'supply');
+  const feet = []; for (const x of [19.6, 23.8]) for (const y of [-2.4, 2.4]) feet.push(cyl(.22, .25, 'z', [x, y, .125], 12));
+  addMesh(p, mergeG(feet), '#2f3439', { edges: false });
+  addMesh(p, rbox([19.2, 24.2, -2.8, 2.8, .25, 4.6], { r: .14, bv: .06, axis: 'z' }), C.cab, { metal: .08, rough: .45, gcol: '#ff9a4d', glow: .12, ol: [19.12, 24.28, -2.88, 2.88, 0, 4.7] });
+  addMesh(p, rbox([19.17, 24.23, -2.83, 2.83, .25, .72], { r: .14, bv: .04, axis: 'z' }), '#59616a', { metal: .2, rough: .5, edges: false });
+  const lv = []; for (let k = 0; k < 8; k++) { const z = 1.15 + k * .27; lv.push(boxG(19.75, 22.35, -2.9, -2.8, z, z + .09)); }
+  addMesh(p, mergeG(lv), '#9ba3a9', { metal: .3, rough: .45, edges: false });
+  addMesh(p, boxG(22.7, 24.0, -2.86, -2.8, 3.2, 4.2), '#1b2127', { edges: false });
+  addMesh(p, new THREE.PlaneGeometry(1.15, .86).rotateX(Math.PI / 2).translate(23.35, -2.865, 3.7), '#ffffff', { edges: false, emap: tex('chill'), ei: 1, map: tex('chill'), cast: false });
+  addMesh(p, cyl(.2, .12, 'y', [23.35, -2.86, 2.4], 16), '#c0392b', { edges: false });
+  const fg = [new THREE.TorusGeometry(.85, .06, 8, 40).translate(23.0, 1.1, 4.64), new THREE.TorusGeometry(.5, .045, 8, 32).translate(23.0, 1.1, 4.64), cyl(.16, .08, 'z', [23.0, 1.1, 4.64], 16)];
+  for (let k = 0; k < 4; k++) fg.push(boxG(-.85, .85, -.035, .035, -.03, .03).rotateZ(k * Math.PI / 4).translate(23.0, 1.1, 4.64));
+  addMesh(p, mergeG(fg), '#4a5158', { metal: .5, rough: .45, edges: false });
+  addMesh(p, cyl(.85, .02, 'z', [23.0, 1.1, 4.61], 40), '#1f252a', { edges: false, cast: false });
+  addMesh(p, mergeG([cyl(.15, 2.6, 'z', [18.98, -.55, 2.35], 14), cyl(.1, .5, 'y', [18.98, -.8, 3.0], 10), cyl(.1, 1.4, 'y', [18.98, -1.25, 1.8], 10)]), '#bfc6cc', { metal: .85, rough: .3, edges: false });
+  addMesh(p, mergeG([rbox([18.55, 19.2, -1.3, -.7, 2.75, 3.25], { r: .05, bv: .03, axis: 'z' }), rbox([18.55, 19.2, -2.2, -1.6, 1.55, 2.05], { r: .05, bv: .03, axis: 'z' }), boxG(18.15, 18.55, -2.3, -1.5, 1.62, 1.98)]), C.brass, { metal: .8, rough: .35, edges: false });
+  addMesh(p, mergeG([cyl(.23, .5, 'z', [18.88, -1.0, 3.5], 18), cyl(.23, .5, 'z', [18.88, -1.9, 2.3], 18)]), '#22406e', { metal: .3, rough: .45, edges: false });
+  addMesh(p, mergeG([boxG(18.7, 19.06, -1.18, -.82, 3.75, 4.0), boxG(18.7, 19.06, -2.08, -1.72, 2.55, 2.8)]), '#2a2e33', { edges: false });
+  addMesh(p, cyl(.36, .14, 'x', [18.9, -.55, 3.98], 28), '#d7dbde', { metal: .6, rough: .35, edges: false });
+  addMesh(p, new THREE.CircleGeometry(.3, 28).rotateY(-Math.PI / 2).translate(18.82, -.55, 3.98), '#ffffff', { edges: false, map: tex('gauge'), cast: false, metal: 0, rough: .4 });
+  blob(p, 18.0, 25.4, -4.0, 4.0, .5);
+}
+/* 40 控制單元：立柱上的控制箱，螢幕顯示 T上／T下／ΔT */
+function buildCtrl(S) {
+  const p = part(S, 'ctrl');
+  addMesh(p, mergeG([boxG(20.9, 22.1, -.6, .6, 4.6, 4.7), boxG(21.3, 21.7, -.2, .2, 4.7, 18.0)]), '#a2acb4', { metal: .6, rough: .35, edges: false });
+  addMesh(p, rbox([19.5, 23.5, -1.2, 1.2, 18.0, 22.6], { r: .1, bv: .05, axis: 'z' }), '#1d3144', { metal: .25, rough: .45, glow: 0, ol: [19.42, 23.58, -1.28, 1.28, 17.94, 22.78] });
+  addMesh(p, boxG(19.4, 23.6, -1.45, 1.25, 22.6, 22.72), '#16283a', { metal: .25, rough: .45, edges: false });
+  addMesh(p, mergeG([boxG(19.56, 19.62, -1.24, -1.2, 18.1, 22.5), cyl(.07, .5, 'z', [19.6, -1.22, 21.6], 8), cyl(.07, .5, 'z', [19.6, -1.22, 18.9], 8), boxG(23.05, 23.2, -1.32, -1.2, 19.8, 20.9)]), '#0e161e', { edges: false, metal: .4, rough: .4 });
+  addMesh(p, boxG(20.05, 22.95, -1.25, -1.2, 19.75, 22.25), '#0b0f13', { edges: false });
+  const c = document.createElement('canvas'); c.width = 256; c.height = 220;
+  const ht = new THREE.CanvasTexture(c); ht.colorSpace = THREE.SRGBColorSpace; ht.anisotropy = 4;
+  S.hmi = { c, x: c.getContext('2d'), tex: ht, key: '', force: true, t: 9 };
+  const scr = addMesh(p, new THREE.PlaneGeometry(2.7, 2.32).rotateX(Math.PI / 2).translate(21.5, -1.256, 21.0), '#ffffff', { edges: false, emap: ht, map: ht, ei: .9, cast: false });
+  S.scr = scr.userData.rec;
+  if (document.fonts && document.fonts.load) document.fonts.load('20px "Noto Sans TC"', '均溫控制加大冷卻監測中上部下部').then(() => { S.hmi.force = true; }).catch(() => { });
+  const lamp = (x, c0) => { const m = addMesh(p, cyl(.15, .12, 'y', [x, -1.26, 19.2], 16), c0, { edges: false, cast: false }); m.userData.rec.keepColor = true; return m.userData.rec; };
+  S.lampG = lamp(20.45, '#3fb27f'); S.lampO = lamp(21.25, '#e8722c'); lamp(22.05, '#8e2a22');
+  S.led = S.lampO;
+  addMesh(p, mergeG([cyl(.14, .16, 'z', [20.4, -.4, 17.92], 10), cyl(.14, .16, 'z', [21.0, -.4, 17.92], 10), cyl(.14, .16, 'z', [22.0, -.4, 17.92], 10)]), '#2a2e33', { edges: false });
+}
+/* 33 水路：沿立柱外側、橫樑背面、地面線槽走，不穿過工作台行程 */
+function buildPipes(S) {
+  const p = part(S, 'pipe'), dg = new THREE.SphereGeometry(.105, 10, 8);
+  const routes = [
+    { zone: 'U', n: 22, pts: [[18.5, -1.0, 3.0], [17.9, -1.0, 3.0], [17.9, -1.0, .2], [11.3, -1.0, .2], [11.3, -1.0, 1.05], [10.62, -1.0, 1.05], [10.62, -1.0, 17.0], [10.62, 3.1, 17.0], [10.62, 3.1, 23.88], [10.62, 2.3, 23.88], [5.15, 2.3, 23.88], [5.15, 1.85, 23.82]] },
+    { zone: 'U', n: 14, pts: [[10.62, 3.1, 21.9], [17.35, 3.1, 21.9], [17.35, -2.92, 21.9], [5.75, -2.92, 21.9]] },
+    { zone: 'L', n: 18, pts: [[18.15, -1.7, 1.8], [17.6, -1.7, 1.8], [17.6, -1.7, .2], [17.6, -12.6, .2], [9.4, -12.6, .2], [9.4, -3.4, .2], [9.4, -3.4, 1.1], [9.4, -2.74, 1.1], [9.4, -2.74, 5.75]] },
+    { zone: 'L', n: 30, pts: [[18.15, -2.1, 1.8], [17.15, -2.1, 1.8], [17.15, -2.1, .2], [17.15, -13.0, .2], [-9.4, -13.0, .2], [-9.4, -3.4, .2], [-9.4, -3.4, 1.1], [-9.4, -2.74, 1.1], [-9.4, -2.74, 5.75]] },
+  ];
+  S.flows = [];
+  for (const r of routes) {
+    const path = roundPath(r.pts, .55), len = path.getLength();
+    addMesh(p, new THREE.TubeGeometry(path, Math.max(40, Math.round(len * 5)), .17, 10, false), C.water, { op: .68, metal: 0, rough: .22, edges: false, noDepth: true, glow: .5 });
+    const dm = new THREE.MeshStandardMaterial({ color: '#eaf7ff', transparent: true, roughness: .3, metalness: 0 });
+    const inst = new THREE.InstancedMesh(dg, dm, r.n); inst.frustumCulled = false; addObj(p, inst, dm, '#eaf7ff', 1);
+    S.flows.push({ path: poly(path.getSpacedPoints(Math.max(60, Math.round(len * 6)))), inst, n: r.n, zone: r.zone, ph: 0 });
+  }
+  const cl = [], clip = (x, y, z, ax) => cl.push(ax === 'z' ? boxG(x - .26, x + .26, y - .26, y + .26, z - .08, z + .08) : ax === 'x' ? boxG(x - .08, x + .08, y - .26, y + .26, z - .26, z + .26) : boxG(x - .26, x + .26, y - .08, y + .08, z - .26, z + .26));
+  for (const z of [3, 6.5, 10, 13.5]) clip(10.62, -1.0, z, 'z');
+  for (const z of [18.6, 20.4, 23.0]) clip(10.62, 3.1, z, 'z');
+  for (const x of [8, 11, 14.5]) clip(x, -2.92, 21.9, 'x');
+  for (const x of [12.5, 15.5]) clip(x, 3.1, 21.9, 'x');
+  for (const s of [-1, 1]) for (const z of [2.4, 4.4]) clip(s * 9.4, -2.74, z, 'z');
+  addMesh(p, mergeG(cl), C.clip, { metal: .7, rough: .35, edges: false, cast: false });
+  const rb = [], ry = [], ramp = (ax, c, a, b, w) => {  // 地面線槽（黑色護線板＋黃色中線）
+    const sh = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(w / 2 - .25, .46), new THREE.Vector2(-w / 2 + .25, .46)]);
+    const g = extY(sh, a, b), st = boxG(-.11, .11, a, b, .46, .475);
+    if (ax === 'y') { rb.push(g.translate(c, 0, 0)); ry.push(st.translate(c, 0, 0)); }
+    else { g.rotateZ(-Math.PI / 2); st.rotateZ(-Math.PI / 2); rb.push(g.translate(0, c, 0)); ry.push(st.translate(0, c, 0)); }
+  };
+  ramp('x', -1.0, 10.95, 18.3, 1.0); ramp('y', 17.2, -13.8, -1.25, 1.75); ramp('x', -12.95, -10.3, 18.1, 1.7); ramp('y', 9.4, -12.15, -3.15, .95); ramp('y', -8.85, -12.15, -3.2, 2.0);
+  addMesh(p, mergeG(rb), '#3b3f43', { metal: 0, rough: .8, edges: false, cast: false });
+  addMesh(p, mergeG(ry), '#d9ab33', { metal: 0, rough: .6, edges: false, cast: false });
+}
+/* 訊號線（虛線）＋訊號脈衝：感測器 → 控制單元 → 比例閥 */
+function buildSignals(S) {
+  const p = part(S, 'sig');
+  S.sigs = [
+    poly(roundPath([[10.86, 0, 23.86], [16.65, 0, 23.62], [17.15, 0, 23.2], [17.15, 0, 22.3], [19.45, 0, 22.3]], .3).getSpacedPoints(80)),
+    poly(roundPath([[-8.25, -2.81, 1.3], [-8.25, -2.81, 1.0], [-8.25, -3.5, 1.0], [-8.25, -3.5, .2], [-8.25, -13.4, .2], [16.75, -13.4, .2], [16.75, -2.6, .2], [19.1, -2.6, .2], [19.1, -2.6, 4.72], [21.1, -.35, 4.72], [21.1, -.35, 17.95]], .3).getSpacedPoints(300)),
+    poly(roundPath([[21.9, -.35, 17.95], [21.9, -.35, 4.72], [18.9, -1.0, 4.72], [18.9, -1.0, 4.05]], .3).getSpacedPoints(120)),
+  ];
+  for (const sp of S.sigs) {
+    const g = new THREE.BufferGeometry().setFromPoints(sp.P), m = new THREE.LineDashedMaterial({ color: '#4f5a65', dashSize: .5, gapSize: .35, transparent: true });
+    const l = new THREE.Line(g, m); l.computeLineDistances(); addObj(p, l, m, '#4f5a65', 1);
+  }
+  const pm = new THREE.MeshStandardMaterial({ color: C.accent, transparent: true, emissive: '#000000', roughness: .4 });
+  S.pulse = new THREE.InstancedMesh(new THREE.SphereGeometry(.2, 10, 8), pm, 9); S.pulse.frustumCulled = false; addObj(p, S.pulse, pm, C.accent, 1);
+}
+
 const SCENES = {};
 SCENES.gantry = (o = {}) => {
   const sc = {
@@ -646,108 +1160,17 @@ SCENES.gantry = (o = {}) => {
     discrete: ['sim', 'ctl', 'mode', 'state'],
     labels: LAB_G,
     build(S) {
-      S.defs = []; S.rigid = []; S.plates = []; S.t = 0; S.fU = 0; S.fL = 0; S.fs = 0;
+      S.defs = []; S.rigid = []; S.plates = []; S.t = 0; S.fs = 0;
       S.D = (x, y, z) => deform(x, y, z, S.params.tilt);
-      const grid = new THREE.GridHelper(70, 35, '#d3ccbf', '#e3ded4'); grid.rotation.x = Math.PI / 2; grid.position.set(3, 0, -.02);
-      grid.material.transparent = true; grid.material.opacity = .75; S.world.add(grid);
-
+      buildFactory(S);
       /* 廠房溫度背板：每升高 100 cm 加 1 °C（論文設定） */
       const air = part(S, 'air');
-      const tex = canvasTex(512, 512, (x, w, h) => {
-        const gr = x.createLinearGradient(0, h, 0, 0);
-        gr.addColorStop(0, 'rgba(47,125,192,.34)'); gr.addColorStop(.5, 'rgba(207,200,194,.16)'); gr.addColorStop(1, 'rgba(229,112,46,.38)');
-        x.fillStyle = gr; x.fillRect(0, 0, w, h);
-        x.strokeStyle = 'rgba(22,34,46,.4)'; x.lineWidth = 2; x.setLineDash([10, 8]);
-        for (const zz of [10, 20]) { const yy = h - zz / 28 * h; x.beginPath(); x.moveTo(0, yy); x.lineTo(w, yy); x.stroke(); }
-      });
-      addMesh(air, new THREE.PlaneGeometry(44, 28).rotateX(Math.PI / 2).translate(3, 8, 14), '#ffffff', { map: tex, edges: false, op: 1, side: THREE.DoubleSide, noDepth: true, rough: 1, metal: 0 });
-
-      /* 結構：橫樑 12、立柱 11（頂點上色＋可變形） */
-      defBox(S, part(S, 'beam'), [-17, 17, -2.75, 2.75, 17.5, 23.5], [34, 1, 6]);
-      defBox(S, part(S, 'colL'), [-10.25, -6.25, -2.5, 2.5, 0, 17.5], [2, 1, 18]);
-      defBox(S, part(S, 'colR'), [6.25, 10.25, -2.5, 2.5, 0, 17.5], [2, 1, 18]);
-      const ram = part(S, 'ram');
-      addMesh(ram, boxG(-1.9, 1.9, -3.16, -3.0, 17.7, 23.3), C.steel2);
-      addMesh(ram, boxG(-1.1, 1.1, -4.6, -3.16, 12.6, 23.6), C.steel);
-      addMesh(ram, new THREE.CylinderGeometry(.55, .55, 1.3, 24).rotateX(Math.PI / 2).translate(0, -3.88, 11.95), C.dark, { edges: false });
-      addMesh(ram, new THREE.CylinderGeometry(.14, .14, 1.2, 12).rotateX(Math.PI / 2).translate(0, -3.88, 10.7), '#8c96a0', { edges: false });
-      S.rigid.push([ram, [0, -3.9, 18]]);
-      const bed = part(S, 'bed');
-      addMesh(bed, boxG(-5.4, 5.4, -10, 10, 0, 1.4), '#b7bec5');
-      addMesh(bed, boxG(-4.6, 4.6, -7, 5, 1.4, 2.2), '#d0d6db');
-      for (const x of [-2.7, -.9, .9, 2.7]) addMesh(bed, boxG(x - .12, x + .12, -7, 5, 2.2, 2.24), '#7c8792', { edges: false });
-
-      /* 溫控模組（水冷板）31 上部、32 下部 */
-      const PL = (name, b, c, zone, face) => {
-        const p = part(S, name), m = addMesh(p, boxG(...b), '#7fa9d1', { metal: .35, rough: .35, edge: '#1f4f7c', eop: .9 });
-        S.rigid.push([p, c]); S.plates.push({ rec: m.userData.rec, zone });
-        const [x0, x1, y0, y1, z0, z1] = b, pts = [], n = 4;       // 板面上的蛇形水路紋
-        for (let k = 0; k <= n; k++) {
-          const f = .15 + .7 * k / n;
-          if (face === 'y') { const z = lerp(z0, z1, f), y = y0 - .02; pts.push(k % 2 ? [x1 - .4, y, z] : [x0 + .4, y, z], k % 2 ? [x0 + .4, y, z] : [x1 - .4, y, z]); }
-          else { const y = lerp(y0, y1, f), z = z1 + .02; pts.push(k % 2 ? [x1 - .4, y, z] : [x0 + .4, y, z], k % 2 ? [x0 + .4, y, z] : [x1 - .4, y, z]); }
-        }
-        const g = new THREE.BufferGeometry().setFromPoints(pts.map(V3)), lm = new THREE.LineBasicMaterial({ color: '#1f4f7c', transparent: true, opacity: .55 });
-        addObj(p, new THREE.Line(g, lm), lm, '#1f4f7c', .55);
-      };
-      PL('plateFront', [-5.5, 5.5, -2.97, -2.75, 19.1, 22.4], [0, -2.86, 20.75], 'U', 'y');
-      PL('plateTop', [-5.5, 5.5, -1.6, 1.6, 23.5, 23.72], [0, 0, 23.6], 'U', 'z');
-      PL('plateL', [-9.75, -6.75, -2.72, -2.5, 6.0, 10.5], [-8.25, -2.6, 8.25], 'L', 'y');
-      PL('plateR', [6.75, 9.75, -2.72, -2.5, 6.0, 10.5], [8.25, -2.6, 8.25], 'L', 'y');
-
-      /* 溫度感測器 21、22 */
-      const su = part(S, 'sensU');
-      addMesh(su, new THREE.CylinderGeometry(.34, .34, .5, 18).rotateX(Math.PI / 2).translate(10.5, 0, 23.75), C.dark, { edges: false });
-      addMesh(su, new THREE.SphereGeometry(.34, 16, 12).translate(10.5, 0, 24.1), C.probe, { edges: false, op: 1 });
-      S.rigid.push([su, [10.5, 0, 23.6]]);
-      const sl = part(S, 'sensL');
-      addMesh(sl, new THREE.CylinderGeometry(.34, .34, .5, 18).translate(-8.25, -2.75, 1.8), C.dark, { edges: false });
-      addMesh(sl, new THREE.SphereGeometry(.34, 16, 12).translate(-8.25, -3.08, 1.8), C.probe, { edges: false, op: 1 });
-      S.rigid.push([sl, [-8.25, -2.6, 1.8]]);
-
-      /* 50 冷卻水供應單元、40 控制單元 */
-      const sup = part(S, 'supply');
-      addMesh(sup, boxG(19, 24, -3, 3, 0, 4.6), C.cab);
-      addMesh(sup, new THREE.CylinderGeometry(1.15, 1.15, .08, 32).translate(22.4, -3.04, 2.5), '#5c6670', { edges: false });
-      addMesh(sup, new THREE.CylinderGeometry(.75, .75, .1, 32).translate(22.4, -3.07, 2.5), '#8b959e', { edges: false });
-      addMesh(sup, boxG(18.3, 19, -3.9, -2.9, .9, 3.7), '#9aa5ae');
-      for (const z of [1.6, 3.0]) addMesh(sup, new THREE.CylinderGeometry(.28, .28, .5, 14).translate(18.65, -4.15, z), C.navy, { edges: false });
-      const ctl = part(S, 'ctrl');
-      addMesh(ctl, new THREE.CylinderGeometry(.32, .32, 13.4, 16).rotateX(Math.PI / 2).translate(21.5, 0, 11.3), '#9aa5ae', { edges: false });
-      addMesh(ctl, boxG(19.5, 23.5, -1.2, 1.2, 18, 22.6), C.navy, { edge: '#0b1117' });
-      const scr = addMesh(ctl, new THREE.PlaneGeometry(2.9, 1.7).rotateX(Math.PI / 2).translate(21.5, -1.23, 21.1), '#22384a', { edges: false, op: 1 });
-      const led = addMesh(ctl, new THREE.SphereGeometry(.22, 12, 8).translate(20.3, -1.26, 18.9), '#3fb27f', { edges: false, op: 1 });
-      S.scr = scr.userData.rec; S.led = led.userData.rec; S.scr.keepColor = S.led.keepColor = true;
-
-      /* 33 水路＋水流粒子 */
-      const pipe = part(S, 'pipe');
-      S.pU = poly([[19, -3.4, 3.0], [14.5, -3.4, 3.0], [14.5, -3.4, 20.5], [5.6, -3.4, 20.5], [5.6, -3.4, 24.05], [5.6, -.5, 24.05]]);
-      S.pL = poly([[19, -3.4, 1.6], [12.2, -3.4, 1.6], [12.2, -3.4, 6.4], [-9.9, -3.4, 6.4]]);
-      for (const pp of [S.pU, S.pL]) {
-        const cp = new THREE.CurvePath(); for (let i = 1; i < pp.P.length; i++) cp.add(new THREE.LineCurve3(pp.P[i - 1], pp.P[i]));
-        addMesh(pipe, new THREE.TubeGeometry(cp, pp.P.length * 16, .2, 8, false), C.water, { edges: false, op: .9, metal: .2, rough: .4 });
-      }
-      const dg = new THREE.SphereGeometry(.27, 10, 8); S.drops = [];
-      for (let i = 0; i < 16; i++) S.drops.push({ m: addMesh(pipe, dg, '#dff1ff', { edges: false, op: 1 }), U: true, ph: i / 16 });
-      for (let i = 0; i < 22; i++) S.drops.push({ m: addMesh(pipe, dg, '#dff1ff', { edges: false, op: 1 }), U: false, ph: i / 22 });
-
-      /* 訊號線（虛線）＋訊號脈衝 */
-      const sig = part(S, 'sig');
-      S.sigs = [
-        poly([[10.5, 0, 24.4], [10.5, 0, 26], [21.5, 0, 26], [21.5, 0, 22.6]]),
-        poly([[-8.25, -3.1, 1.8], [-8.25, -4.8, 1.8], [-8.25, -4.8, .06], [25.4, -4.8, .06], [25.4, 0, .06], [25.4, 0, 20.2], [23.55, 0, 20.2]]),
-        poly([[21.5, -1.3, 18], [21.5, -1.3, 4.65]]),
-      ];
-      for (const sp of S.sigs) {
-        const g = new THREE.BufferGeometry().setFromPoints(sp.P), m = new THREE.LineDashedMaterial({ color: '#5d6873', dashSize: .5, gapSize: .35, transparent: true });
-        const l = new THREE.Line(g, m); l.computeLineDistances(); addObj(sig, l, m, '#5d6873', 1);
-      }
-      const pg = new THREE.SphereGeometry(.24, 10, 8); S.pulses = [];
-      [0, 1, 2].forEach(k => { for (let i = 0; i < 3; i++) S.pulses.push({ m: addMesh(sig, pg, C.accent, { edges: false, op: 1 }), k, ph: i / 3 }); });
-
+      addMesh(air, new THREE.PlaneGeometry(44, 28).rotateX(Math.PI / 2).translate(3, 8, 14), '#ffffff', { map: tex('air'), edges: false, op: 1, side: THREE.DoubleSide, noDepth: true, rough: 1, metal: 0, cast: false, recv: false });
+      buildBeam(S); buildColumns(S); buildRam(S); buildBed(S);
+      buildPlates(S); buildSensors(S); buildSupply(S); buildCtrl(S); buildPipes(S); buildSignals(S);
       /* 點位標記（論文點位編號） */
-      const pts = part(S, 'pts'), mg = new THREE.SphereGeometry(.36, 16, 12);
-      for (const at of [[-3.6, -3.05, 20.75], [-3.6, 0, 23.9], [-8.25, -2.8, 9.6], [8.25, -2.8, 9.6]]) addMesh(pts, mg.clone().translate(...at), C.accent, { edges: false, op: 1 });
+      const pts = part(S, 'pts');
+      addMesh(pts, mergeG([[-3.6, -3.05, 20.75], [-3.6, 0, 23.9], [-8.25, -2.8, 9.6], [8.25, -2.8, 9.6]].map(at => new THREE.SphereGeometry(.34, 18, 12).translate(...at))), C.accent, { edges: false, cast: false, rough: .4 });
     },
     update(S, dt) {
       S.t += dt; const P = S.parts, pr = S.params;
@@ -759,14 +1182,23 @@ SCENES.gantry = (o = {}) => {
       for (const n of ['plateFront', 'plateTop', 'plateL', 'plateR', 'sensU', 'sensL', 'ctrl', 'supply']) P[n].alpha = pr.dev;
       P.pipe.alpha = pr.pipe; P.sig.alpha = pr.sig; P.pts.alpha = pr.pts;
       for (const pl of S.plates) pl.rec.base.set('#8fb6db').lerp(tc.set('#1a5fb4'), clamp(((pl.zone === 'U' ? pr.qU : pr.qL) - .2) / .8, 0, 1));
-      S.fU = (S.fU + dt * 6 * (.15 + 1.1 * pr.qU) / S.pU.len) % 1;
-      S.fL = (S.fL + dt * 6 * (.15 + 1.1 * pr.qL) / S.pL.len) % 1;
-      for (const d of S.drops) (d.U ? S.pU : S.pL).at(d.ph + (d.U ? S.fU : S.fL), d.m.position);
-      S.fs = (S.fs + dt * .35) % 1;
-      for (const q of S.pulses) S.sigs[q.k].at(q.ph + S.fs, q.m.position);
+      if (pr.pipe > .02) for (const f of S.flows) {
+        f.ph = (f.ph + dt * 6 * (.15 + 1.1 * (f.zone === 'U' ? pr.qU : pr.qL)) / f.path.len) % 1;
+        for (let i = 0; i < f.n; i++) { f.path.at(i / f.n + f.ph, tmpP); f.inst.setMatrixAt(i, M4.makeTranslation(tmpP.x, tmpP.y, tmpP.z)); }
+        f.inst.instanceMatrix.needsUpdate = true;
+      }
+      if (pr.sig > .02) {
+        S.fs = (S.fs + dt * .35) % 1;
+        for (let k = 0; k < 9; k++) { S.sigs[Math.floor(k / 3)].at((k % 3) / 3 + S.fs, tmpP); S.pulse.setMatrixAt(k, M4.makeTranslation(tmpP.x, tmpP.y, tmpP.z)); }
+        S.pulse.instanceMatrix.needsUpdate = true;
+      }
       const act = pr.sim && S.sim ? S.sim.on : pr.qU > .55;
-      S.led.fill.color.set(act ? '#e8722c' : '#3fb27f'); S.led.fill.emissive.copy(S.led.fill.color).multiplyScalar(.7);
-      S.scr.fill.color.set(act ? '#4a2c1a' : '#22384a'); S.scr.fill.emissive.set(act ? '#6a2e0a' : '#0c3550');
+      S.lampO.fill.color.set(act ? '#ff8a3d' : '#7a4a2c'); S.lampO.fill.emissive.set(act ? '#e8722c' : '#000000');
+      S.lampG.fill.color.set(act ? '#2f6b52' : '#46c88d'); S.lampG.fill.emissive.set(act ? '#000000' : '#1f9a63');
+      if (pr.dev > .02) {
+        S.hmi.t += dt;
+        if (S.hmi.t > .3) { S.hmi.t = 0; const Tl = S.sim && pr.sim ? S.sim.Tl : 23.44, Tu = S.sim && pr.sim ? S.sim.Tu : 23.44 + .8 * pr.dT; hmiDraw(S, act, Tu, Tl); }
+      }
     },
   };
   if (o.sim) {
@@ -1303,9 +1735,7 @@ const tw = { active: false };
 
 function init3d(S) {
   S.scene3 = new THREE.Scene(); S.world = new THREE.Group(); S.scene3.add(S.world);
-  S.scene3.add(new THREE.HemisphereLight(0xffffff, 0xc4beb2, 1.6));
-  const d1 = new THREE.DirectionalLight(0xffffff, 1.85); d1.position.set(10, -16, 26); S.scene3.add(d1);
-  const d2 = new THREE.DirectionalLight(0xe6eeff, .55); d2.position.set(-16, 10, 8); S.scene3.add(d2);
+  setupScene3(S);                                   /* 廠房背景、環境反射、燈光與陰影（b_scene.js） */
   S.parts = {}; S.egs = ['main']; S.ex = {}; S.exT = {};
 }
 function prep(S) {
@@ -1502,7 +1932,9 @@ function goSlide(n, atEnd, stepAt) {
     applyStep(S, stepAt !== undefined ? Math.min(stepAt, S.steps.length - 1) : (atEnd ? S.steps.length - 1 : 0), true);
     try { history.replaceState(null, '', '#' + (n + 1)); } catch (e) { }
     fade.style.opacity = 0;
-    if (SHOT) { for (let k = 0; k < 160; k++) frame(.05); LB.forEach(l => l.born = 0); frame(.05); }
+    if (SHOT) { FAST = true; for (let k = 0; k < 160; k++) frame(.05); FAST = false; LB.forEach(l => l.born = 0); frame(.05); }
+    /* 先在背景建好下一頁、上一頁的 3D，翻頁時不卡頓 */
+    setTimeout(() => { for (const k of [n + 1, n - 1]) { const X = SLIDES[k]; if (X && X.scene && !X.ready && cur === S) { prep(X); break; } } }, 1500);
   }, 220);
 }
 function next() { if (!cur) return; closeJump(); if (chapEl.style.display === 'block') { chapEnd(); return; } if (cur.step < cur.steps.length - 1) applyStep(cur, cur.step + 1); else goSlide(curI + 1); }
@@ -1799,9 +2231,9 @@ function updTimer() {
 }
 setInterval(updTimer, 500);
 
-/* 主迴圈 */
-let last = performance.now();
-function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); requestAnimationFrame(loop); }
+/* 主迴圈（FAST：連跑多幀只算狀態不繪圖，給截圖與測試用） */
+let last = performance.now(), FAST = false;
+function loop(now) { perfTick(now - last); const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); requestAnimationFrame(loop); }
 function frame(dt) {
   const S = cur; if (!S) return;
   for (const k in S.target) {
@@ -1813,19 +2245,25 @@ function frame(dt) {
     for (const n in S.parts) {
       const p = S.parts[n]; p.vis += (p.visT - p.vis) * Math.min(1, dt * 4); p.hot += (p.hotT - p.hot) * Math.min(1, dt * 5);
       p.root.position.copy(p.base);
-      p.root.visible = (p.alpha ?? 1) > .02 && p.vis > .07;
-      const v = .05 + .95 * p.vis * (p.alpha ?? 1), pulse = p.hot * (.75 + .25 * Math.sin(performance.now() / 260));
+      const shown = (p.alpha ?? 1) > .02 && p.vis > .07;
+      if (p.root.visible !== shown) { p.root.visible = shown; SH.dirty = true; }
+      const v = .05 + .95 * p.vis * (p.alpha ?? 1), pulse = p.hot * (.75 + .25 * Math.sin(performance.now() / 260)), cast = v > .5;
       for (const r of p.mats) {
         if (r.fill) {
           r.fill.opacity = r.op * v;
-          if (!r.keepColor) { r.fill.color.copy(r.base); r.fill.emissive.copy(r.base).multiplyScalar(pulse * (r.glow ?? .45)); }
+          if (!r.keepColor) { r.fill.color.copy(r.base); r.fill.emissive.copy(r.gcol || r.base).multiplyScalar(pulse * (r.glow ?? .45)); }
           r.fill.depthWrite = !r.noDepth && p.vis > .5 && (p.alpha ?? 1) > .5;
+          if (r.mesh && r.cs && r.mesh.castShadow !== cast) { r.mesh.castShadow = cast; SH.dirty = true; }
         }
-        if (r.line) { r.line.opacity = r.lop * v; r.line.color.copy(r.lbase).lerp(HOTE, p.hot); }
+        if (r.line) { r.line.opacity = (r.lop + (r.hl || 0) * p.hot) * v; r.line.color.copy(r.lbase).lerp(HOTE, p.hot); }
       }
     }
     stepTween(dt); if (!tw.active) controls.update();
-    if (sizeView()) { renderer.render(S.scene3, camera); updateLabels(S); }
+    if (SH.scene !== S) { SH.scene = S; SH.dirty = true; }
+    if (!FAST && sizeView()) {
+      if (SH.dirty) { renderer.shadowMap.needsUpdate = true; SH.dirty = false; }
+      renderer.render(S.scene3, camera); updateLabels(S);
+    }
     if (S.sc.panel && !pick(S, S.step, 'p', S.param)[0]) {
       const pc = $('pc'), h = S.sc.panel(S); if (pc.dataset.dyn !== h) { pc.dataset.dyn = h; pc.innerHTML = h; }
     }
@@ -1845,7 +2283,7 @@ window.__deck = {
   openQA, closeQA, openPresenter, get pw() { return PW; }, closeEvi, setSrc, get srcOn() { return SRCON; },
   evi(j, i) { const td = document.querySelector(`[data-ev="${j},${i}"]`); if (td) openEvi(td); return !!eviEl; },
   src(key) { const el = document.querySelector(`[data-src="${key}"]`); if (el) openSrc(el); return !!eviEl; },
-  go(n, st) { return new Promise(r => { goSlide(n, false, st); setTimeout(() => { for (let i = 0; i < 90; i++) frame(1 / 30); LB.forEach(l => l.born = 0); frame(1 / 30); r('ok'); }, 300); }); }
+  go(n, st) { return new Promise(r => { goSlide(n, false, st); setTimeout(() => { FAST = true; for (let i = 0; i < 90; i++) frame(1 / 30); FAST = false; LB.forEach(l => l.born = 0); frame(1 / 30); r('ok'); }, 300); }); }
 };
 </script>
 <script>addEventListener("load",function(){setTimeout(function(){["img/tilt.jpg","img/g8.png","img/g23.png","img/fig_system.png"].forEach(function(u){var i=new Image();i.src=u;});},1200);});</script>
