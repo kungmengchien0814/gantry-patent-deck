@@ -197,7 +197,8 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 
 /* ---------- 進度路線 ---------- */
 #route{position:absolute;left:0;right:0;top:834px;height:66px;z-index:4;pointer-events:none}
-#route .ln{position:absolute;left:80px;right:250px;top:30px;height:2px;background:#cfc9bd}
+#route .ln{position:absolute;left:80px;right:160px;top:30px;height:2px;background:#cfc9bd}
+#stage.tools-on #route .ln{right:250px}
 #route .prog{position:absolute;left:80px;top:30px;height:2px;background:var(--accent);transition:width .6s}
 #route .st{position:absolute;top:14px;transform:translateX(-50%);text-align:center;padding:6px 22px 30px;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #route .st b{display:block;width:21px;height:21px;line-height:17px;border-radius:50%;background:#fff;border:2px solid #a9a295;margin:0 auto;font-size:11.5px;font-weight:700;font-family:var(--mono);color:#6b7480}
@@ -1873,7 +1874,7 @@ function buildUI(S) {
   $('mtag').innerHTML = S.scene && !S.noTag ? '<b>此模型為示意</b>' : '';
 }
 
-const RX0 = 150, RX1 = W - 300;
+const RX0 = 150; let RX1 = W - 210;          /* 講者、備答按鈕藏起來後，路線延伸到右下按鈕旁；叫出按鈕時縮回 */
 const stationX = c => RX0 + (RX1 - RX0) * c / (DECK.stations.length - 1);
 const pagesOf = c => SLIDES.map((s, i) => ((s.st ?? -1) === c ? i : -1)).filter(i => i >= 0);
 const pageRange = c => { const p = pagesOf(c); return p.length > 1 ? `第 ${p[0] + 1}–${p[p.length - 1] + 1} 頁` : `第 ${p[0] + 1} 頁`; };
@@ -2012,7 +2013,7 @@ $('bPv').onclick = () => openPresenter(); $('bQa').onclick = () => toggleQA();
 /* 講者、備答按鈕平常藏起來（投影畫面上台下看不到）；平板沒有鍵盤時，長按右上頁碼可叫出或藏回 */
 {
   const pg = $('pgb'); pg.classList.add('ui'); let lp = null, t0 = 0, done = true;
-  const fire = () => { if (done) return; done = true; clearTimeout(lp); const on = $('tools').classList.toggle('show'); toast(on ? '已顯示「講者」「備答」按鈕；再長按頁碼可藏起來' : '已藏起「講者」「備答」按鈕', 2400); };
+  const fire = () => { if (done) return; done = true; clearTimeout(lp); const on = $('tools').classList.toggle('show'); stage.classList.toggle('tools-on', on); RX1 = on ? W - 300 : W - 210; drawRoute(cur); toast(on ? '已顯示「講者」「備答」按鈕；再長按頁碼可藏起來' : '已藏起「講者」「備答」按鈕', 2400); };
   pg.addEventListener('pointerdown', () => { clearTimeout(lp); t0 = performance.now(); done = false; lp = setTimeout(fire, 600); });
   pg.addEventListener('pointerup', () => { if (!done && performance.now() - t0 >= 600) fire(); else { done = true; clearTimeout(lp); } });
   ['pointerleave', 'pointercancel'].forEach(n => pg.addEventListener(n, () => { done = true; clearTimeout(lp); }));
