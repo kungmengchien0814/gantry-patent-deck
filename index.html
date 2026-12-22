@@ -22,10 +22,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="龍門簡報">
 <title>龍門溫差式均溫系統｜專利互動簡報</title>
-<link rel="preload" href="fonts/NotoSansTC-sub.woff2?v=5aefe1da4e" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/NotoSansTC-sub.woff2?v=9e68eb2a37" as="font" type="font/woff2" crossorigin>
 <style>
 /* 字型放在本站 fonts/（教室網路擋 Google 也照樣顯示；?v= 由 build_offline.py 填入檔案雜湊）：Noto Sans TC 只含本簡報用到的字，(c) 2014-2021 Adobe；Roboto Mono，Copyright 2015 The Roboto Mono Project Authors；皆為 SIL Open Font License 1.1 */
-@font-face{font-family:"Noto Sans TC";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/NotoSansTC-sub.woff2?v=5aefe1da4e) format("woff2")}
+@font-face{font-family:"Noto Sans TC";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/NotoSansTC-sub.woff2?v=9e68eb2a37) format("woff2")}
 @font-face{font-family:"Roboto Mono";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/RobotoMono-sub.woff2?v=78c8284fd2) format("woff2")}
 /* VOICE  期末專利報告，口頭簡報輔助：清楚、可信、一步一個重點
    IDEA   一座會「上熱下冷」的龍門，跟著講稿一步步加上感測器、水冷板與控制
@@ -402,6 +402,22 @@ td.me .sy{color:var(--accent)}td.me .sy small{color:var(--deep);font-weight:700}
 @keyframes rotHint{0%,22%{transform:rotate(0)}48%,78%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @media (prefers-reduced-motion:reduce){#rot .ph{animation:none}}
 @media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
+/* 3D 模式（?3d）：只有 3D 模型，滿版；手機直拿也可以 */
+#v3bar,#v3nav{display:none}
+body.v3d #stage{left:0;top:0;width:100vw;height:100vh;height:100dvh;transform:none!important}
+body.v3d #hdr,body.v3d #content,body.v3d #param,body.v3d #say,body.v3d #route,body.v3d #tools,body.v3d #mbtn,body.v3d #mtag,body.v3d #rot{display:none!important}
+body.v3d #model{left:0!important;top:0!important;width:100%!important;height:100%!important;opacity:1!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:radial-gradient(ellipse at 50% 45%,#ffffff 0%,#f3f1ec 80%)!important}
+body.v3d #v3bar{display:block;position:absolute;left:0;right:0;top:0;z-index:5;padding:max(14px,env(safe-area-inset-top)) 18px 18px;background:linear-gradient(rgba(244,242,238,.96),rgba(244,242,238,0));pointer-events:none}
+#v3bar .t{font-size:20px;font-weight:900;color:var(--ink);line-height:1.3}
+#v3bar small{margin-left:8px;font-size:13px;font-weight:500;color:var(--muted)}
+#v3bar .h{font-size:13px;color:var(--muted);margin-top:2px}
+body.v3d #v3nav{display:flex;position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:5;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 20px)}
+#v3nav button{font:inherit;font-size:15px;font-weight:700;border:1px solid #c9c2b5;background:rgba(255,255,255,.95);color:#22303b;border-radius:999px;padding:9px 15px;cursor:pointer;box-shadow:0 1px 6px rgba(20,28,36,.08)}
+#v3nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+body.v3d #gl{-webkit-mask-image:none!important;mask-image:none!important}
+@media (max-width:430px){body.v3d #v3nav{gap:6px}#v3nav button{font-size:14px;padding:8px 11px}}
+@media (max-height:500px){body.v3d #v3bar{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:12px}#v3bar .t{display:inline;font-size:17px}#v3bar .h{display:inline;margin-left:12px}body.v3d #v3nav{bottom:max(10px,env(safe-area-inset-bottom))}}
+
 @media (prefers-reduced-motion:reduce){.box,[data-s],.fx{transition:none!important}.ci{animation:none!important}}
 </style>
 <script type="importmap">
@@ -445,6 +461,7 @@ renderer.setClearColor(0x000000, 0);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .85;
 /* 手機（觸控、螢幕短邊 ≤ 600）預設不畫陰影：比較順、也比較省電 */
 const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 600;
+const V3D = /[?&]3d(=|&|$)/.test(location.search);   // 結語 QR code：只看 3D 模型（不是簡報）
 renderer.shadowMap.enabled = !PHONE; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 const SH = { dirty: true, scene: null };             // 陰影只在場景有變動時重算
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 900);
@@ -457,7 +474,7 @@ let K = 1, PR = 1, PRMAX = 2.5, VW = 0, VH = 0, VPR = 0;
 function fit() {
   K = Math.min(innerWidth / W, innerHeight / H);
   stage.style.transform = `translate(-50%,-50%) scale(${K})`;
-  PR = Math.min(PRMAX, (devicePixelRatio || 1) * K);
+  PR = V3D ? Math.min(PRMAX, devicePixelRatio || 1, 2) : Math.min(PRMAX, (devicePixelRatio || 1) * K);
 }
 addEventListener('resize', fit);
 function sizeView() {
@@ -466,7 +483,10 @@ function sizeView() {
   if (w !== VW || h !== VH || PR !== VPR) {
     VW = w; VH = h; VPR = PR;
     renderer.setPixelRatio(PR); renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    camera.aspect = w / h;
+    /* 3D 模式在手機直拿時畫面很窄：加大視角，讓整台機台放得下 */
+    if (V3D) camera.fov = w / h < 1.2 ? Math.min(80, 2 * Math.atan(Math.tan(18 * Math.PI / 180) * 1.2 / (w / h)) * 180 / Math.PI) : 36;
+    camera.updateProjectionMatrix();
   }
   return true;
 }
@@ -1372,7 +1392,7 @@ const SRC = {
       pts: [['', '在單柱機的主軸支撐件外貼電熱片與致冷晶片，依熱變形分析決定啟用哪些。']] }] },
 };
 /* 結語頁的網站 QR code（https://kungmengchien.uk/gantry-patent-deck/，segno 產生，容錯 L、29×29，已用 OpenCV 解碼確認） */
-const QR_SITE = '<svg viewBox="0 0 29 29" class="segno"><path class="qrline" stroke="#141c24" d="M0 0.5h7m3 0h1m2 0h3m3 0h1m2 0h7m-29 1h1m5 0h1m1 0h3m2 0h3m1 0h2m3 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m8 0h1m1 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m2 0h1m1 0h2m2 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h3m1 0h2m1 0h4m1 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h1m1 0h1m1 0h2m1 0h1m1 0h1m1 0h2m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h1m1 0h2m3 0h1m1 0h4m-21 1h2m1 0h1m2 0h2m3 0h3m4 0h2m2 0h3m1 0h2m-28 1h1m1 0h4m2 0h2m1 0h2m3 0h1m3 0h3m2 0h1m2 0h1m-26 1h2m1 0h2m3 0h3m2 0h2m1 0h1m1 0h3m1 0h3m-24 1h2m1 0h7m1 0h1m2 0h2m3 0h1m2 0h2m-28 1h2m1 0h5m2 0h2m1 0h1m2 0h2m2 0h3m2 0h1m1 0h2m-27 1h1m2 0h1m2 0h2m1 0h1m5 0h1m1 0h3m-22 1h3m1 0h4m3 0h1m2 0h1m1 0h1m3 0h4m1 0h4m-28 1h2m8 0h1m1 0h1m1 0h1m1 0h3m4 0h2m1 0h1m-28 1h1m2 0h2m1 0h1m1 0h1m3 0h1m3 0h2m2 0h2m5 0h1m-26 1h1m1 0h1m4 0h2m1 0h3m1 0h1m4 0h3m1 0h1m2 0h1m-29 1h1m1 0h1m1 0h1m1 0h2m2 0h3m5 0h1m1 0h2m1 0h2m2 0h2m-27 1h3m3 0h1m3 0h1m1 0h2m1 0h2m2 0h1m5 0h2m-29 1h1m2 0h4m3 0h1m1 0h5m2 0h6m1 0h1m-19 1h2m1 0h1m1 0h1m5 0h2m3 0h1m1 0h3m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m2 0h1m-28 1h1m5 0h1m3 0h1m2 0h1m1 0h1m4 0h1m3 0h4m-28 1h1m1 0h3m1 0h1m5 0h2m1 0h1m1 0h1m2 0h5m2 0h1m-28 1h1m1 0h3m1 0h1m1 0h4m1 0h1m3 0h4m1 0h1m1 0h4m-28 1h1m1 0h3m1 0h1m2 0h1m1 0h1m1 0h1m2 0h2m6 0h3m1 0h1m-29 1h1m5 0h1m1 0h3m1 0h3m2 0h1m1 0h2m3 0h1m2 0h1m-28 1h7m1 0h1m1 0h3m1 0h1m1 0h2m2 0h3m2 0h1m1 0h1"/></svg>';
+const QR_SITE = '<svg viewBox="0 0 29 29" class="segno"><path class="qrline" stroke="#141c24" d="M0 0.5h7m2 0h1m2 0h4m3 0h1m2 0h7m-29 1h1m5 0h1m1 0h1m2 0h5m1 0h2m3 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h5m4 0h1m1 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m2 0h2m2 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m4 0h1m1 0h4m1 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h2m2 0h1m2 0h1m1 0h4m-21 1h2m1 0h1m2 0h2m2 0h1m1 0h2m4 0h2m2 0h3m1 0h2m-28 1h1m1 0h1m2 0h1m1 0h2m1 0h2m4 0h1m3 0h3m2 0h1m2 0h1m-27 1h2m2 0h5m1 0h2m2 0h2m1 0h1m1 0h3m1 0h3m-28 1h1m1 0h1m4 0h2m4 0h1m1 0h1m2 0h2m3 0h1m2 0h2m-28 1h3m1 0h1m1 0h1m5 0h2m2 0h2m2 0h3m2 0h1m1 0h2m-27 1h1m2 0h1m1 0h2m1 0h2m5 0h1m1 0h3m-21 1h3m2 0h1m1 0h1m1 0h3m1 0h1m1 0h1m3 0h4m1 0h4m-28 1h1m1 0h1m1 0h1m2 0h1m2 0h3m1 0h1m1 0h3m4 0h2m1 0h1m-28 1h2m4 0h2m2 0h1m1 0h1m3 0h2m2 0h2m5 0h1m-27 1h2m5 0h1m1 0h5m1 0h1m4 0h3m1 0h1m2 0h1m-29 1h1m2 0h4m1 0h2m8 0h1m1 0h2m1 0h2m2 0h2m-27 1h2m1 0h1m2 0h3m3 0h2m1 0h2m2 0h1m5 0h2m-29 1h1m1 0h5m1 0h1m1 0h2m1 0h4m2 0h6m1 0h1m-19 1h3m2 0h1m5 0h2m3 0h1m1 0h3m-29 1h7m1 0h1m5 0h1m1 0h2m2 0h1m1 0h1m1 0h1m2 0h1m-28 1h1m5 0h1m4 0h3m1 0h1m4 0h1m3 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h2m1 0h1m1 0h1m1 0h1m2 0h5m2 0h1m-28 1h1m1 0h3m1 0h1m1 0h3m2 0h1m3 0h4m1 0h1m1 0h4m-28 1h1m1 0h3m1 0h1m2 0h1m1 0h1m1 0h1m2 0h2m6 0h3m1 0h1m-29 1h1m5 0h1m1 0h1m3 0h3m2 0h1m1 0h2m3 0h1m2 0h1m-28 1h7m1 0h1m1 0h3m1 0h1m1 0h2m2 0h3m2 0h1m1 0h1"/></svg>';
 const FIGN = [['12', 1.8, 3.9], ['11', 33.3, 45.2], ['31', 34.0, .6], ['32', .4, 62.9], ['21', 54.0, .6], ['22', .4, 87.1], ['33', 63.8, 50.0]];
 const FIG_SYS = `<div class="figw"><img src="${IMG.fig}" alt="系統構成圖式">${FIGN.map(([n, x, y]) => `<span class="fnum" style="left:${x}%;top:${y}%">${n}</span>`).join('')}
   <span class="fbx dk" style="left:79.6%;top:11.6%">40<br>控制單元</span><span class="fbx" style="left:79.6%;top:80.3%">50<br>冷卻水供應</span></div>`;
@@ -1676,7 +1696,7 @@ const DECK = {
   <h1 style="font-size:60px">讓龍門<br>不再<em>上熱下冷</em></h1>
   <div class="s">依上下溫差分區調整的龍門加工機均溫系統</div>
   <div class="recap"><div><i>創新性</i>依上下溫差分區調整，加上啟動／停止雙門檻</div><div><i>解決的痛點</i>龍門上熱下冷造成傾斜，精度難守</div><div><i>權利範圍</i>「溫控模組」上位的獨立項，加上水冷板附屬項與參數</div></div>
-  <div class="endrow"><div><div class="a" style="font-size:30px;font-weight:900;color:var(--accent)">謝謝聆聽・歡迎提問</div><div class="qrcap">掃描 QR code 打開互動簡報<br>可以自己轉 3D 模型、點前案出處<br><b>kungmengchien.uk/gantry-patent-deck</b></div></div><div class="qr" title="kungmengchien.uk/gantry-patent-deck">${QR_SITE}</div></div></div>`,
+  <div class="endrow"><div><div class="a" style="font-size:30px;font-weight:900;color:var(--accent)">謝謝聆聽・歡迎提問</div><div class="qrcap">掃描 QR code 看 3D 模型<br>手指拖曳旋轉、兩指放大縮小<br><b>kungmengchien.uk/gantry-patent-deck/?3d</b></div></div><div class="qr" title="kungmengchien.uk/gantry-patent-deck/?3d">${QR_SITE}</div></div></div>`,
   steps: [{ set: { ...DEV, dT: .12, qU: .6, qL: .4 }, cam: [32, -70, 30], tgt: [3.5, 0, 11], spin: true }] },
 
   ],
@@ -1870,6 +1890,7 @@ function makeLabels(S, specs) {
   });
 }
 const tmpV = new THREE.Vector3();
+let V3T = 4, V3B = 4;   /* 3D 模式：標籤不要蓋到上方標題列和下方按鈕 */
 function updateLabels(S) {
   const now = performance.now();
   for (const L of LB) {
@@ -1878,7 +1899,7 @@ function updateLabels(S) {
     tmpV.set(...at); p.root.localToWorld(tmpV); tmpV.project(camera);
     const x = (tmpV.x + 1) / 2 * VW, y = (1 - tmpV.y) / 2 * VH, ok = tmpV.z < 1 && now > L.born;
     const bx = x + L.sp.dx, by = y + L.sp.dy, w = L.el.offsetWidth, h = L.el.offsetHeight;
-    let lx = L.sp.dx < 0 ? bx - w : bx; lx = clamp(lx, 4, VW - w - 4); const ty = clamp(by - h / 2, 4, VH - h - 4);
+    let lx = L.sp.dx < 0 ? bx - w : bx; lx = clamp(lx, 4, VW - w - 4); const ty = clamp(by - h / 2, V3T, VH - h - V3B);
     L.el.style.left = lx + 'px'; L.el.style.top = ty + 'px'; L.el.style.opacity = ok ? 1 : 0;
     L.ln.setAttribute('x1', x); L.ln.setAttribute('y1', y); L.ln.setAttribute('x2', L.sp.dx < 0 ? lx + w : lx); L.ln.setAttribute('y2', ty + h / 2);
     L.ln.style.opacity = L.dot.style.opacity = ok ? 1 : 0; L.dot.setAttribute('cx', x); L.dot.setAttribute('cy', y);
@@ -1953,7 +1974,7 @@ function goSlide(n, atEnd, stepAt) {
   if (n < 0 || n >= SLIDES.length) return;
   closeJump();
   const prevSt = cur ? cur.st : null, nst = SLIDES[n].st;
-  if (!SHOT && cur && n > curI && nst !== prevSt && nst > 0) chapIntro(nst); else chapEnd();
+  if (!SHOT && !V3D && cur && n > curI && nst !== prevSt && nst > 0) chapIntro(nst); else chapEnd();
   const fade = $('fade'); fade.style.opacity = 1;
   setTimeout(() => {
     const S = SLIDES[n]; prep(S); cur = S; curI = n;
@@ -1992,6 +2013,7 @@ function setSrc(on, quiet) {
 let down = null;
 stage.addEventListener('pointerdown', e => { if (e.target.closest('.ui')) { down = null; return; } down = { x: e.clientX, y: e.clientY }; });
 stage.addEventListener('pointerup', e => {
+  if (V3D) { down = null; return; }                    /* 3D 模式：點畫面不翻頁，只轉模型 */
   if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6; down = null;
   if (moved || e.target.closest('.ui')) return;
   if (e.button === 0) {
@@ -2010,6 +2032,7 @@ addEventListener('keydown', e => onKey(e, false));
 function onKey(e, fromPV) {
   const k = e.key;
   if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (V3D && !['r', 'R', 'l', 'L', 'f', 'F'].includes(k)) return;   /* 3D 模式只留重設視角、低畫質、全螢幕 */
   if (pvQaOpen()) {                                  /* 講者視窗的備答卡開著：Q／Esc 關閉，方向鍵換題 */
     if (k === 'Escape' || k === 'q' || k === 'Q') { e.preventDefault(); pvQa(false); return; }
     if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(k)) { e.preventDefault(); pvQaSel(PQS + 1); return; }
@@ -2377,7 +2400,21 @@ fit();
 if (SHOT) stage.classList.add('notr');
 let start = 0, startStep;
 try { const m = location.hash.slice(1).split('-'); const h = parseInt(m[0], 10); if (h >= 1 && h <= SLIDES.length) start = h - 1; if (m[1]) startStep = parseInt(m[1], 10) - 1; } catch (e) { }
-goSlide(start, false, startStep);
+/* 3D 模式（結語 QR code 開的網址 ?3d）：只顯示 3D 模型，下方按鈕切換視角，不能翻到簡報 */
+const V3V = [{ t: '系統全貌', n: SLIDES.length - 2, s: 4 }, { t: '上熱下冷', n: 1, s: 4 }, { t: '水冷板', n: 6, s: 2 }, { t: '感測與控制', n: 6, s: 4 }];
+function v3fit() { const b = $('v3bar'), n = $('v3nav'); if (b && n) { V3T = Math.max(4, b.offsetHeight - 14); V3B = Math.max(4, stage.clientHeight - n.offsetTop + 8); } }
+function v3go(i) { const v = V3V[i]; v3fit(); document.querySelectorAll('#v3nav button').forEach((b, k) => b.classList.toggle('on', k === i)); goSlide(v.n, false, v.s); }
+if (V3D) {
+  document.body.classList.add('v3d'); document.title = '龍門溫差式均溫系統｜3D 模型';
+  const bar = document.createElement('div'); bar.id = 'v3bar';
+  bar.innerHTML = '<div class="t">龍門溫差式均溫系統<small>3D 模型・示意</small></div><div class="h">拖曳旋轉・兩指縮放（滑鼠滾輪也可以）</div>';
+  const nav = document.createElement('div'); nav.id = 'v3nav'; nav.className = 'ui';
+  nav.innerHTML = V3V.map((v, i) => `<button type="button" data-i="${i}">${v.t}</button>`).join('');
+  nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) v3go(+b.dataset.i); });
+  stage.appendChild(bar); stage.appendChild(nav);
+  addEventListener('resize', v3fit);
+  fit(); v3go(0);
+} else goSlide(start, false, startStep);
 requestAnimationFrame(loop);
 window.__deck = {
   goSlide, next, prev, get cur() { return cur; }, get i() { return curI; },
@@ -2385,6 +2422,7 @@ window.__deck = {
   setQuality, get quality() { return { low: QL.low, shadows: renderer.shadowMap.enabled, pr: PR, prmax: PRMAX, phone: PHONE, lvl: PG.lvl }; },
   evi(j, i) { const td = document.querySelector(`[data-ev="${j},${i}"]`); if (td) openEvi(td); return !!eviEl; },
   src(key) { const el = document.querySelector(`[data-src="${key}"]`); if (el) openSrc(el); return !!eviEl; },
+  v3d: V3D, v3go,
   go(n, st) { return new Promise(r => { goSlide(n, false, st); setTimeout(() => { FAST = true; for (let i = 0; i < 90; i++) frame(1 / 30); FAST = false; LB.forEach(l => l.born = 0); frame(1 / 30); r('ok'); }, 300); }); }
 };
 </script>
